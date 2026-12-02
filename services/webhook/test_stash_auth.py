@@ -39,6 +39,7 @@ def table(monkeypatch, apple):
     monkeypatch.setenv("STASH_JWT_SECRET", "test-signing-secret-at-least-32-bytes-long")
     stash_secrets.reset_cache()
     monkeypatch.setattr(stash_auth, "shared_table", lambda: fake)
+    monkeypatch.setattr(stash_auth, "_ip_written", {})
     # Pre-seed the JWKS cache and mark it just-fetched, so an unknown kid in a test never
     # reaches out to Apple: the 60 s refetch floor is what blocks it.
     monkeypatch.setattr(stash_auth, "_jwks", {
@@ -317,6 +318,42 @@ def test_apple_sub_is_never_persisted(table, apple):
         body = session(client, apple, table)
     assert USER_A not in body["userID"]
     assert USER_A not in repr(table.items)
+
+
+def test_sign_in_stores_the_email_apple_shares(table, apple):
+    with TestClient(app) as client:
+        response = client.post("/v1/auth/apple", json={
+            "identityToken": apple.token(USER_A, email="abc123@privaterelay.appleid.com")})
+    user = table.items[(f"INSTALL#{response.json()['userID']}", "USER")]
+    assert user["email"] == "abc123@privaterelay.appleid.com"
+
+
+def test_sign_in_without_a_shared_email_stores_none(table, apple):
+    with TestClient(app) as client:
+        user_id = sign_in(client, apple).json()["userID"]
+    assert "email" not in table.items[(f"INSTALL#{user_id}", "USER")]
+
+
+def test_an_authenticated_request_records_the_ip_for_30_days(table, apple):
+    with TestClient(app) as client:
+        body = session(client, apple, table)
+        client.get("/v1/me", headers=auth(body["token"]))
+    row = table.items[(f"INSTALL#{body['userID']}", "IP")]
+    assert row["ip"] == "testclient"
+    assert row["ttl"] - row["seenAt"] == 30 * 24 * 3600
+
+
+def test_the_ip_row_is_rewritten_at_most_daily_per_address(table, apple, monkeypatch):
+    with TestClient(app) as client:
+        body = session(client, apple, table)
+        client.get("/v1/me", headers=auth(body["token"]))
+        key = (f"INSTALL#{body['userID']}", "IP")
+        table.items[key]["seenAt"] = 1  # marker: a rewrite would replace it
+        client.get("/v1/me", headers=auth(body["token"]))
+        assert table.items[key]["seenAt"] == 1
+        monkeypatch.setattr(stash_auth, "IP_REWRITE_SECONDS", 0)
+        client.get("/v1/me", headers=auth(body["token"]))
+    assert table.items[key]["seenAt"] > 1
 
 
 # ------------------------------------------------------------------ sessions

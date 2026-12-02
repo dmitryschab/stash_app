@@ -11,7 +11,10 @@ Token shapes:
                         rotated on every use with the old one revoked first.
 
 Item layout (all in the one imports table):
-  PK="INSTALL#<userID>", SK="USER"          the account record
+  PK="INSTALL#<userID>", SK="USER"          the account record, with the email Apple shares
+                                            (often a private relay address)
+  PK="INSTALL#<userID>", SK="IP"            the caller's latest IP, for abuse handling; its
+                                            ttl deletes it 30 days after it was last seen
   PK="INSTALL#<userID>", SK="RT#<digest>"   mirror row, so DELETE /v1/me can find a
                                             user's refresh tokens without a GSI
   PK="INSTALL#<userID>", SK="TIKTOK"        the linked TikTok account and its tokens
@@ -67,6 +70,8 @@ APP_AUD = "dev.dmitryschab.Stash"
 STASH_JWT_VERSION = 1
 STASH_JWT_TTL_SECONDS = 30 * 24 * 3600
 REFRESH_TTL_SECONDS = 180 * 24 * 3600
+IP_TTL_SECONDS = 30 * 24 * 3600
+IP_REWRITE_SECONDS = 24 * 3600
 
 # Apple rotates signing keys; 24 h is well inside their published cadence. An unknown
 # kid triggers an out-of-band refetch, rate-limited so a caller spraying random kid
@@ -114,8 +119,8 @@ def _apple_key(kid: str | None):
     return key
 
 
-def verify_apple_identity_token(token: str) -> str:
-    """Verify an Apple identity token end to end and return its `sub`."""
+def verify_apple_identity_token(token: str) -> dict[str, Any]:
+    """Verify an Apple identity token end to end and return its claims, `sub` guaranteed."""
     try:
         kid = jwt.get_unverified_header(token).get("kid")
     except jwt.PyJWTError as error:
@@ -132,10 +137,9 @@ def verify_apple_identity_token(token: str) -> str:
         )
     except jwt.PyJWTError as error:
         raise _unauthorized("invalid apple token") from error
-    sub = claims.get("sub")
-    if not sub:
+    if not claims.get("sub"):
         raise _unauthorized("invalid apple token")
-    return str(sub)
+    return claims
 
 
 def user_id_for(apple_sub: str) -> str:
@@ -277,7 +281,30 @@ def current_user(request: Request, authorization: str | None = Header(None)) -> 
     if _get_user(shared_table(), user_id) is None:
         raise _unauthorized()
     request.state.user_id = user_id
+    _record_ip(shared_table(), user_id, request.client.host if request.client else None)
     return user_id
+
+
+# user_id -> (ip, written_at). shortcut: per-process memory, so a restart rewrites each row once;
+# move to a conditional write if the API ever runs more than one process.
+_ip_written: dict[str, tuple[str, float]] = {}
+
+
+def _record_ip(table, user_id: str, ip: str | None) -> None:
+    """Keep the caller's latest IP for abuse handling. Best effort: never fails the request.
+
+    One row per account, rewritten at most daily per address, so an active account always has
+    one and DynamoDB's TTL deletes it 30 days after the account goes quiet."""
+    now = time.time()
+    last = _ip_written.get(user_id)
+    if not ip or (last and last[0] == ip and now - last[1] < IP_REWRITE_SECONDS):
+        return
+    try:
+        table.put_item(Item={"PK": f"INSTALL#{user_id}", "SK": "IP", "ip": ip,
+                             "seenAt": int(now), "ttl": int(now) + IP_TTL_SECONDS})
+        _ip_written[user_id] = (ip, now)
+    except Exception:
+        log.warning("could not record ip for %s", user_id, exc_info=True)
 
 
 def user_store(user_id: str = Depends(current_user)) -> DynamoImportStore:
@@ -468,8 +495,8 @@ def _session_response(table, user_id: str, *, include_user_id: bool, demo: bool,
 
 @router.post("/auth/apple")
 def auth_apple(body: AppleAuthRequest):
-    apple_sub = verify_apple_identity_token(body.identity_token)
-    user_id = user_id_for(apple_sub)
+    claims = verify_apple_identity_token(body.identity_token)
+    user_id = user_id_for(str(claims["sub"]))
     table = shared_table()
 
     user = _get_user(table, user_id)
@@ -498,6 +525,12 @@ def auth_apple(body: AppleAuthRequest):
             # a double-tapped Sign in with Apple look like an outage.
             if not _is_conditional_failure(error):
                 raise
+
+    # Present only if the user shared it (often an Apple private relay address); every sign-in
+    # rewrites it, so the stored copy follows whatever Apple currently reports.
+    if claims.get("email"):
+        table.update_item(Key=_user_key(user_id), UpdateExpression="SET email = :email",
+                          ExpressionAttributeValues={":email": str(claims["email"])})
 
     if body.authorization_code:
         apple_refresh = exchange_apple_code(body.authorization_code)
@@ -636,6 +669,7 @@ def delete_me(user_id: str = Depends(current_user)):
     revoke_apple_token(table, user_id)
     revoke_tiktok(table, user_id)
     removed = DynamoImportStore(table=table, user_id=user_id).delete_user_items()
+    _ip_written.pop(user_id, None)  # the IP row went with the partition
     for key in removed:
         # The mirror row's SK is the lookup row's PK, so no extra bookkeeping is needed. Same
         # for the TikTok sign-in link (tiktok_connect.py).

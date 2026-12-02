@@ -208,10 +208,11 @@ class AppleSigner:
         return {**public, "kid": self.kid, "alg": "RS256", "use": "sig"}
 
     def token(self, sub: str = "apple-sub-1", *, audience: str = "dev.dmitryschab.Stash",
-              issuer: str = "https://appleid.apple.com", expires_in: int = 600) -> str:
+              issuer: str = "https://appleid.apple.com", expires_in: int = 600, **claims) -> str:
         now = int(time.time())
         return jwt.encode(
-            {"iss": issuer, "aud": audience, "sub": sub, "iat": now, "exp": now + expires_in},
+            {"iss": issuer, "aud": audience, "sub": sub, "iat": now, "exp": now + expires_in,
+             **claims},
             self.private_key, algorithm="RS256", headers={"kid": self.kid},
         )
 

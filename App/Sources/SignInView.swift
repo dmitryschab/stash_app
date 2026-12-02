@@ -67,7 +67,7 @@ struct SignInView: View {
             if showsCodeField { inviteField.padding(.bottom, 16) }
 
             SignInWithAppleButton(.signIn, onRequest: { request in
-                request.requestedScopes = []
+                request.requestedScopes = [.email]
             }, onCompletion: handle)
             .signInWithAppleButtonStyle(.black)
             .frame(height: 52)
