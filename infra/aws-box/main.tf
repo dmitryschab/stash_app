@@ -15,18 +15,18 @@ variable "region" {
 
 variable "instance_type" {
   description = <<-DESC
-    t3.medium. The binding resource is memory, not CPU: each video in flight holds one
-    yt-dlp process (~100 MB), and the ffmpeg re-encode almost never fires because a
-    minute of TikTok audio sits far under the 24 MB threshold that triggers it. At 4 GiB
-    this carries the client's 8-wide backfill; the 1 GiB t3.micro it replaces could not,
-    which is what held a library re-run to one video at a time.
+    t3.small. The binding resource is memory, not CPU: each video in flight holds one
+    yt-dlp process, and the ffmpeg re-encode almost never fires because a minute of
+    TikTok audio sits far under the 24 MB threshold that triggers it. The 1 GiB t3.micro
+    could not carry the client's 8-wide backfill, which held a library re-run to one
+    video at a time.
 
-    t3.micro was the free-tier-eligible size in eu-north-1 (no t2.micro there), so if that
-    12-month window is still open this costs roughly $30/month where the old size cost
-    nothing. Resize back down after a bulk run if the box is otherwise idle.
+    Measured on 2026-12-10: 8 parallel yt-dlp downloads peaked at 1141 MB used (789 MB
+    idle), so 2 GiB leaves ~750 MB spare. t3.medium (4 GiB) cost $31.54/month at 0.3%
+    average CPU; t3.small is $15.77. Go back to t3.medium if the kernel logs OOM kills.
   DESC
   type        = string
-  default     = "t3.medium"
+  default     = "t3.small"
 }
 
 variable "name" {
