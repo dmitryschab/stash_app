@@ -1,8 +1,10 @@
 // LatelyView.swift
 //
 // The Lately tab (replaces RecentsView): zero to three cards, each naming a relationship the
-// user's own saves already contain, and then an ending. Not a feed — there is nothing below
-// the last card, nothing to pull for more, and no reason to come back twice in an hour.
+// user's own saves already contain, and then an ending. Not a feed — nothing to pull for more,
+// and no reason to come back twice in an hour. A digest of fewer than three cards left most of
+// the app's first screen blank, so a short one is followed by the three newest saves, and that
+// is all: the list never grows.
 //
 // The rules are in the Kit and the timing is in LatelyStore; this file only draws. What it is
 // responsible for is honesty of presentation: every card states why it is here in words, every
@@ -54,6 +56,7 @@ struct LatelyView: View {
                         cards(snapshot)
                     } else {
                         emptyState.padding(.top, 60)
+                        justSaved.padding(.top, StashSpacing.group)
                     }
                 }
                 .padding(.horizontal, 20)
@@ -122,7 +125,7 @@ struct LatelyView: View {
             .frame(minHeight: 44)
             .background(Color.stashInk, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stashPress)
         .padding(.top, 10)
         .accessibilityHint("Replaces the cards below with a newer set")
     }
@@ -137,6 +140,7 @@ struct LatelyView: View {
                 view(for: card, historical: snapshot.isHistorical(at: Date()))
             }
             if let undoable = store.undoable { undoBar(undoable) }
+            if snapshot.cards.count < 3 { justSaved }
             Micro(text: "You're caught up", size: 12,
                   color: .stashInk.opacity(0.62))
                 .frame(maxWidth: .infinity)
@@ -147,6 +151,29 @@ struct LatelyView: View {
         // Cards appearing, leaving on Hide, and reordering on refresh are the only movement
         // here. Reduce Motion takes all of it: the new set simply is the set.
         .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: snapshot.signatures)
+    }
+
+    /// The three newest analyzed saves, drawn as Library draws them. Only under a digest that
+    /// leaves the screen mostly empty; three full cards need no company.
+    @ViewBuilder
+    private var justSaved: some View {
+        let newest = Array(eligible.prefix(3))
+        if !newest.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                Micro(text: "Just saved", size: 12, color: .stashInk)
+                    .frame(height: 44)
+                ForEach(Array(newest.enumerated()), id: \.element.videoID) { index, video in
+                    if index > 0 { Divider().overlay(Color.stashInk.opacity(0.12)) }
+                    NavigationLink { VideoDetailView(video: video) } label: {
+                        JustSavedRow(video: video, intent: SaveIntent.classify(
+                            category: video.category ?? .other, topics: video.topics,
+                            hasBuys: !video.buys.isEmpty, includeBuy: false))
+                    }
+                    .buttonStyle(.stashPress)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 
     @ViewBuilder
@@ -189,7 +216,7 @@ struct LatelyView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.stashPress)
         }
         .overlay(alignment: .topTrailing) { cardMenu(card, on: .stashCream) }
         .stashCard(fill: .stashLatelyNow)
@@ -224,7 +251,7 @@ struct LatelyView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.stashPress)
         }
         .overlay(alignment: .topTrailing) { cardMenu(card, on: .stashInk) }
         .stashOutlineCard(padding: 18)
@@ -261,7 +288,7 @@ struct LatelyView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.stashPress)
         }
         .overlay(alignment: .topTrailing) { cardMenu(card, on: .stashOnAccent) }
         .stashCard(fill: .stashLatelyBack)

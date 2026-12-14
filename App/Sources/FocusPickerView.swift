@@ -55,13 +55,13 @@ struct FocusPickerView: View {
                     .frame(maxWidth: .infinity)
                     .minTapTarget()
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.stashPress)
             .padding(.bottom, 12)
         }
         .padding(.horizontal, 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color.stashBackground.ignoresSafeArea())
-        .animation(.stash(.easeOut(duration: 0.2)), value: refused)
+        .animation(.stashFade(.easeOut(duration: 0.2)), value: refused)
     }
 
     private func toggle(_ category: Category) {

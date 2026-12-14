@@ -178,7 +178,7 @@ struct StashWordmarkRow: View {
                         .contentShape(Rectangle())
                         .padding(.vertical, -16)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.stashPress)
                 .accessibilityLabel("Search")
             }
         }
@@ -223,7 +223,7 @@ struct StashPrimaryButton: View {
             .frame(height: 52)
             .background(Color.stashInk, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stashPress)
     }
 }
 
@@ -249,6 +249,33 @@ extension Animation {
     static func stash(_ animation: Animation) -> Animation? {
         UIAccessibility.isReduceMotionEnabled ? nil : animation
     }
+
+    /// For a change that only swaps what is showing (one screen for another, a line appearing):
+    /// Reduce Motion asks for less movement, not a hard cut, so it still fades, briefly. Use
+    /// `stash` instead wherever the same change also slides, grows or reorders something.
+    static func stashFade(_ animation: Animation) -> Animation {
+        UIAccessibility.isReduceMotionEnabled ? .easeOut(duration: 0.15) : animation
+    }
+}
+
+/// The pressed state of the app's own buttons: 97% and dimmed while the finger is down.
+/// Under Reduce Motion it only dims.
+struct StashPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .scaleEffect(configuration.isPressed && !UIAccessibility.isReduceMotionEnabled ? 0.97 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
+extension ButtonStyle where Self == StashPressStyle {
+    static var stashPress: StashPressStyle { StashPressStyle() }
+}
+
+/// "1 save", "24 saves": a count with its noun, for the headers that print one.
+func counted(_ count: Int, _ noun: String) -> String {
+    count == 1 ? "1 \(noun)" : "\(count) \(noun)s"
 }
 
 /// A system `Form` in the app's own paper, ink and face, for Settings and the Archive under
@@ -615,7 +642,7 @@ struct StashEmptyState: View {
                     InfoChip(text: "Import your saves", systemImage: "square.and.arrow.down")
                         .minTapTarget()
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.stashPress)
                 .padding(.top, 8)
             }
         }
@@ -720,7 +747,7 @@ struct TimeRail: View {
                         color: scrubTarget == entry.target ? .stashInk : .stashInk.opacity(0.62)
                     )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.stashPress)
             }
         }
         .padding(.vertical, inset)
@@ -806,7 +833,7 @@ struct StashBackButton: View {
                 .frame(width: 36, height: 36)
                 .contentShape(Rectangle().inset(by: -4))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stashPress)
         .accessibilityLabel("Back")
     }
 }

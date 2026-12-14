@@ -25,7 +25,7 @@ struct ConnectFlowView: View {
                     Button { dismiss() } label: {
                         Micro(text: "Cancel", size: 13, color: .stashInk.opacity(0.62))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.stashPress)
                 }
             }
             .frame(height: 24)

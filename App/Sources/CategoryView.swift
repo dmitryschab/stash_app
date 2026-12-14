@@ -44,7 +44,7 @@ struct CategoryView: View {
             ScrollViewReader { proxy in
                 StashScrollView(tab: tab) {
                     VStack(alignment: .leading, spacing: 0) {
-                        StashHeader(title: category.displayName, trailing: "\(analysed.count) saves")
+                        StashHeader(title: category.displayName, trailing: counted(analysed.count, "save"))
                             .padding(.top, 8)
                         if analysed.isEmpty && sorting == 0 {
                             emptyState.padding(.top, 48)
@@ -80,7 +80,7 @@ struct CategoryView: View {
                     NavigationLink { VideoDetailView(video: video) } label: {
                         LibraryRow(video: video, tint: category.color)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.stashPress)
                     Divider().overlay(Color.stashInk.opacity(0.12))
                 }
             }

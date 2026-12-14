@@ -62,6 +62,28 @@ final class StashSession {
     /// sample library off it. Kept in the Keychain blob alongside the tokens so it is known
     /// the instant `state` flips, rather than one /v1/me round trip later.
     private(set) var isDemoAccount = false
+    /// Nobody is signed in: the shell is showing the sample library to someone who tapped
+    /// "Look around first" on the sign-in gate. In memory only, with no tokens behind it, so
+    /// no request leaves the phone; a relaunch is back at the gate. It rides on the demo
+    /// account's switches (seeded library, no import, no analysis actions).
+    private(set) var isSamplePreview = false
+    static let sampleUserID = "sample"
+    /// The account the local library belongs to (written by RootView.discardForeignLibrary).
+    static let lastUserKey = "lastSignedInUserID"
+    /// Only where no real account has used this install: the preview's user id would
+    /// otherwise count as a different account and wipe a signed-out user's library.
+    static var offersSamplePreview: Bool {
+        let last = UserDefaults.standard.string(forKey: lastUserKey)
+        return last == nil || last == sampleUserID
+    }
+
+    func startSamplePreview() {
+        guard case .signedOut = state else { return }
+        isSamplePreview = true
+        isDemoAccount = true
+        isEntitled = true   // the paywall is a question for an account, and there is none yet
+        state = .signedIn(userID: Self.sampleUserID)
+    }
     /// Whether the server will let this account spend money — a live subscription, a
     /// grandfathered 1.0 purchase, or a demo account. Cached in the Keychain alongside the
     /// tokens so a returning subscriber does not get a frame of paywall on every cold launch;
@@ -193,6 +215,7 @@ final class StashSession {
         quota = nil
         tiktok = nil
         isDemoAccount = false
+        isSamplePreview = false
         // Not carried across accounts: the next Apple ID to sign in on this device has its
         // own subscription, or none, and inheriting this one would hand it the app for free.
         isEntitled = false
@@ -386,7 +409,7 @@ final class StashSession {
     private func authorizedData(path: String, method: String,
                                 body: (some Encodable)? = Optional<Never>.none) async throws -> Data {
         guard let base = Self.baseURL else { throw StashSessionError.transport("bad base URL") }
-        guard isSignedIn else { throw StashSessionError.notSignedIn }
+        guard isSignedIn, !isSamplePreview else { throw StashSessionError.notSignedIn }
         var request = URLRequest(url: base.appendingPathComponent(path))
         request.httpMethod = method
         request.timeoutInterval = 60

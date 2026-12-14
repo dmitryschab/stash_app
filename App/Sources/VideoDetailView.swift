@@ -385,7 +385,7 @@ struct VideoDetailView: View {
                 .padding(.vertical, 8)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.stashPress)
             .accessibilityValue(checked ? "Checked" : "Not checked")
         case .tools:
             Link(destination: toolURL(for: item, in: links)) {
@@ -446,7 +446,7 @@ struct VideoDetailView: View {
                 .padding(.vertical, 8)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.stashPress)
             .accessibilityHint(hasDetail ? (open ? "Hides the detail" : "Shows the detail") : "")
         }
     }
@@ -580,7 +580,7 @@ struct VideoDetailView: View {
                     .padding(.vertical, 8)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.stashPress)
                 Divider().overlay(Color.stashInk.opacity(0.12))
             }
         }
@@ -624,7 +624,7 @@ struct VideoDetailView: View {
                     .padding(.vertical, 10)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.stashPress)
                 .accessibilityLabel("Open \(pick.name)")
             }
         }

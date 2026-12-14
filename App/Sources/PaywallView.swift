@@ -153,7 +153,7 @@ struct PaywallView: View {
             }
             .frame(height: 52)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stashPress)
         .disabled(!canBuy || store.isWorking)
         .opacity(!canBuy || store.isWorking ? 0.5 : 1)
     }
@@ -178,7 +178,7 @@ struct PaywallView: View {
                   color: .stashInk.opacity(0.62))
                 .minTapTarget()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stashPress)
         .disabled(store.isWorking)
     }
 
@@ -208,13 +208,13 @@ struct PaywallView: View {
                 Micro(text: "Sign out", size: 12, color: .stashInk.opacity(0.62))
                     .minTapTarget()
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.stashPress)
             Button { confirmingDelete = true } label: {
                 Micro(text: "Delete account", size: 12,
                       color: .stashInk.opacity(0.62))
                     .minTapTarget()
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.stashPress)
         }
     }
 

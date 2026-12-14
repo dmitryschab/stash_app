@@ -98,7 +98,7 @@ struct WatchSection: View {
             )
             .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stashPress)
         .accessibilityLabel("Watch the clip")
         .accessibilityHint("Plays here")
     }

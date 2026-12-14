@@ -52,7 +52,7 @@ struct CodeView: View {
     }
 
     private var trailing: String {
-        guard focus != nil else { return "\(saves.count) saves" }
+        guard focus != nil else { return counted(saves.count, "save") }
         return "\(shown.count) of \(saves.count)"
     }
 
@@ -73,7 +73,7 @@ struct CodeView: View {
                         }
                         if let featured = shown.first {
                             NavigationLink { VideoDetailView(video: featured) } label: { featuredCard(featured) }
-                                .buttonStyle(.plain)
+                                .buttonStyle(.stashPress)
                                 .padding(.top, 14)
                         }
                         if shown.isEmpty {
@@ -178,7 +178,7 @@ struct CodeView: View {
                     .id(run.id)
                 ForEach(run.items, id: \.videoID) { video in
                     NavigationLink { VideoDetailView(video: video) } label: { CodeRow(video: video) }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.stashPress)
                     Divider().overlay(Color.stashInk.opacity(0.12))
                 }
             }

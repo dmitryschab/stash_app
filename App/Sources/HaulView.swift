@@ -131,7 +131,7 @@ struct HaulView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
-            StashHeader(title: "Haul", trailing: "\(items.count) products · \(Set(items.map(\.video.videoID)).count) saves")
+            StashHeader(title: "Haul", trailing: "\(counted(items.count, "product")) · \(counted(Set(items.map(\.video.videoID)).count, "save"))")
             Text("Good finds, all together.")
                 .font(.archivo(15, .semibold)).foregroundStyle(Color.stashInk)
         }
@@ -296,7 +296,7 @@ private struct HaulSaveCard: View {
                         .font(.archivo(13, .semibold)).foregroundStyle(Color.stashInk)
                         .frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.stashPress)
                     .accessibilityValue(expanded ? "Expanded" : "Collapsed")
                     .accessibilityIdentifier("haul.expand.\(save.id)")
                 }
@@ -320,7 +320,7 @@ private struct HaulSaveCard: View {
                     Spacer(minLength: 0)
                 }.contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.stashPress)
             Menu {
                 ShareLink(item: save.video.url) { Label("Share source video", systemImage: "square.and.arrow.up") }
                 Link(destination: save.video.url) { Label("Open in TikTok", systemImage: "arrow.up.right") }
@@ -377,7 +377,7 @@ private struct HaulProductRow: View {
             }
             .multilineTextAlignment(.leading).padding(.vertical, 12).contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stashPress)
         .accessibilityIdentifier("haul.product.\(item.id)")
     }
 }

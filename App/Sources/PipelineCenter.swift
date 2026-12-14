@@ -719,7 +719,7 @@ final class PipelineCenter {
                 lastSummary = "Submitted the newest \(submission.accepted) of \(bookmarks.count). "
                     + "That is the whole budget; \(quota.monthLimit) more on \(refills)."
             } else {
-                lastSummary = "Submitted \(submission.accepted) videos · \(newCount) new"
+                lastSummary = "Submitted \(counted(submission.accepted, "video")) · \(newCount) new"
             }
             await syncCloudImport()
             return true
@@ -1309,7 +1309,7 @@ final class PipelineCenter {
         let content = UNMutableNotificationContent()
         content.title = "Your library is ready"
         let sorted = status.fastPass.done - status.unavailable
-        content.body = "\(max(sorted, 0)) videos sorted onto your shelves. Open Stash to browse."
+        content.body = "\(counted(max(sorted, 0), "video")) sorted onto your shelves. Open Stash to browse."
         content.sound = .default
         UNUserNotificationCenter.current().add(
             UNNotificationRequest(identifier: "library-ready-\(status.importID)", content: content, trigger: nil))
@@ -1589,7 +1589,7 @@ final class PipelineCenter {
             // The flag stays, so the next launch picks the rest up where this left off.
             NSLog("PipelineCenter: library restore stopped after %d saves: %@", restored, "\(error)")
         }
-        if restored > 0 { lastSummary = "Restored \(restored) saves from your account" }
+        if restored > 0 { lastSummary = "Restored \(counted(restored, "save")) from your account" }
     }
 
     // MARK: - Archive retries

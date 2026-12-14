@@ -4,7 +4,10 @@
 // session, so this is also the only screen that ever talks to Apple.
 //
 // Sign in with Apple, plus "Continue with TikTok" in EEA/UK storefronts once TikTok approves
-// Login Kit (`TikTokLogin.signInEnabled`) — no email/password, no anonymous mode. TikTok sits
+// Login Kit (`TikTokLogin.signInEnabled`) — no email/password, no anonymous mode. Under both
+// sits "Look around a sample library first" (`StashSession.startSamplePreview`): the shell over
+// seeded saves with no account and no request sent, so the app can be seen before it asks for
+// anything. It is not an account; importing anything still starts here. TikTok sits
 // under Apple's button and is drawn quieter: guideline 4.8 wants Apple offered as an equal
 // option next to any third-party login. The Apple request asks for NO scopes: the contract only needs the identity token's `sub`, and asking
 // for .email/.fullName would add data types to PrivacyInfo.xcprivacy and to the App Store
@@ -88,14 +91,28 @@ struct SignInView: View {
                         .overlay(Capsule().strokeBorder(Color.stashInk.opacity(0.3), lineWidth: 1.5))
                         .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.stashPress)
                 .disabled(isWorking)
                 .opacity(isWorking ? 0.5 : 1)
                 .padding(.top, 12)
             }
+
+            if StashSession.offersSamplePreview {
+                Button { session.startSamplePreview() } label: {
+                    Text("Look around a sample library first")
+                        .font(.archivo(15, .semibold))
+                        .foregroundStyle(Color.stashInk)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.stashPress)
+                .disabled(isWorking)
+                .padding(.top, 8)
+            }
         }
         .padding(.horizontal, 24)
-        .padding(.bottom, 24)
+        .padding(.bottom, StashSession.offersSamplePreview ? 8 : 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.stashBackground.ignoresSafeArea())
         .animation(.stash(.easeInOut(duration: 0.2)), value: showsCodeField)
@@ -154,7 +171,7 @@ struct SignInView: View {
                   color: .stashInk.opacity(0.62))
                 .minTapTarget()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stashPress)
     }
 
     private var inviteField: some View {

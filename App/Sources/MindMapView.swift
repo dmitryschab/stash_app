@@ -35,7 +35,7 @@ struct MindMapView: View {
             .padding(.horizontal, 20)
             .padding(.top, 8)
 
-            StashHeader(title: "Mind map", trailing: "\(videos.count) saves")
+            StashHeader(title: "Mind map", trailing: counted(videos.count, "save"))
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
 
@@ -61,7 +61,7 @@ struct MindMapView: View {
                 .overlay(Capsule().strokeBorder(Color.stashInk, lineWidth: 1.5))
                 .minTapTarget()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stashPress)
         .fixedSize()
         .accessibilityLabel("Fit the map on screen")
     }
@@ -307,7 +307,7 @@ struct MindMapView: View {
                     .font(.archivo(14, .bold))
                     .foregroundStyle(Color.stashInk)
                 if n.tier == 1 {
-                    Micro(text: "\(n.count) saves", size: 12)
+                    Micro(text: counted(n.count, "save"), size: 12)
                 }
                 Micro(text: "\(engine.neighbors[i].count) links", size: 12)
             }

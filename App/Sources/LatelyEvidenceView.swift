@@ -134,7 +134,7 @@ struct LatelyEvidenceView: View {
     private func rows(_ saves: [Video]) -> some View {
         ForEach(saves, id: \.videoID) { video in
             NavigationLink { VideoDetailView(video: video) } label: { row(video) }
-                .buttonStyle(.plain)
+                .buttonStyle(.stashPress)
         }
     }
 

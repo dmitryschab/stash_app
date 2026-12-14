@@ -164,7 +164,7 @@ struct HaulDetailView: View {
                 .background(shoppingState == .want ? Color.stashHaul.opacity(0.12) : .clear, in: Capsule())
                 .overlay(Capsule().strokeBorder(Color.stashHaul, lineWidth: 1.3))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stashPress)
         .foregroundStyle(Color.stashInk)
         .accessibilityValue(shoppingState == .want ? "Selected" : "Not selected")
         .accessibilityHint("Save this product to your wanted items")
@@ -182,7 +182,7 @@ struct HaulDetailView: View {
             .frame(minHeight: 44)
             .padding(.horizontal, 10)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stashPress)
         .foregroundStyle(Color.stashInk)
         .accessibilityValue(shoppingState == .bought ? "Selected" : "Not selected")
         .accessibilityHint(shoppingState == .bought ? "Remove the bought status" : "Mark this product as bought")
@@ -218,7 +218,7 @@ struct HaulDetailView: View {
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stashPress)
         .foregroundStyle(Color.stashInk)
         .accessibilityLabel("Shopping country: \(countryName)")
         .accessibilityHint("Change country to find local stores and prices")
@@ -454,7 +454,7 @@ struct HaulDetailView: View {
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stashPress)
         .foregroundStyle(Color.stashHaul)
         .disabled(isRefreshing)
     }
@@ -510,7 +510,7 @@ struct HaulDetailView: View {
             .background(Color.stashSurface.opacity(0.4), in: RoundedRectangle(cornerRadius: 16))
             .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.stashInk.opacity(0.15), lineWidth: 1))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stashPress)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Watch \(video.rowTitle)\(video.author.isEmpty ? "" : " by @\(video.author)")")
         .padding(.top, 8)
@@ -605,7 +605,7 @@ struct DeliveryAddressSheet: View {
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.stashPress)
                         .accessibilityValue(savedCountry == country.code ? "Selected" : "")
                         .listRowBackground(Color.stashSurface)
                     }

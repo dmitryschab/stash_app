@@ -97,6 +97,26 @@ struct ImportView: View {
     static let sharedVideoCost = 3
 
     var body: some View {
+        // Importing is the first thing that needs an account, so this is where a sample
+        // preview ends: every door into Import lands on the way to the sign-in gate.
+        if StashSession.shared.isSamplePreview { samplePreviewGate } else { importBody }
+    }
+
+    private var samplePreviewGate: some View {
+        VStack(spacing: StashSpacing.group) {
+            StashEmptyState(symbol: "square.and.arrow.down",
+                            title: "This is a sample library",
+                            message: "Sign in to bring your own TikTok saves in. "
+                                + "The sample goes away when you do.",
+                            offersImport: false)
+            StashPrimaryButton(title: "Sign in") { StashSession.shared.signOut() }
+        }
+        .padding(.horizontal, 24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.stashBackground.ignoresSafeArea())
+    }
+
+    private var importBody: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 topBar
@@ -159,7 +179,7 @@ struct ImportView: View {
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(Color.stashInk)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.stashPress)
                 .accessibilityLabel("Settings")
             }
             Text("Import")
@@ -257,7 +277,7 @@ struct ImportView: View {
         Button { showConnect = true } label: {
             InfoChip(text: "Connect flow mockup", systemImage: "hammer.fill", tint: .stashInk.opacity(0.5))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stashPress)
         .sheet(isPresented: $showConnect) { ConnectFlowView() }
     }
     #endif
@@ -329,7 +349,7 @@ struct ImportView: View {
             // as a negative count.
             let sorted = max(0, cloud.fastPass.done - cloud.unavailable)
             let missed = cloud.unavailable + cloud.partialFailures
-            return "\(sorted) videos sorted onto your shelves"
+            return "\(counted(sorted, "video")) sorted onto your shelves"
                 + (missed > 0 ? " · \(missed) could not be read (private or deleted on TikTok)" : "")
         case .idle:
             guard cloud.state == .cancelled else { return nil }
@@ -526,7 +546,7 @@ struct ImportView: View {
             .frame(minHeight: 56)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stashPress)
     }
 
     /// Takes the TikTok link off the clipboard and hands it to the share extension's inbox, so
@@ -571,7 +591,7 @@ struct ImportView: View {
                     .font(.system(size: 12, weight: .bold))
                     .minTapTarget()
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.stashPress)
             .accessibilityLabel("Dismiss")
         }
         .foregroundStyle(Color.categoryRecipe)
@@ -597,7 +617,7 @@ struct ImportView: View {
                     .padding(.vertical, 8)
                     .background(Capsule().strokeBorder(Color.stashInk, lineWidth: 1.5))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.stashPress)
             .disabled(controller.boxStatus == .checking)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -707,9 +727,18 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Group {
-                    if offersTikTok { TikTokConnectSection(storefront: tiktokStorefront) }
-                    accountSection
-                    subscriptionSection
+                    if session.isSamplePreview {
+                        Section("Account") {
+                            Text("You are looking at a sample library. Sign in to import your own saves.")
+                                .font(.archivo(13))
+                                .foregroundStyle(.secondary)
+                            Button("Sign in") { session.signOut() }
+                        }
+                    } else {
+                        if offersTikTok { TikTokConnectSection(storefront: tiktokStorefront) }
+                        accountSection
+                        subscriptionSection
+                    }
                     if let quota = session.quota { quotaSection(quota) }
                     tabBarSection
                     Section("Music") {
@@ -750,7 +779,7 @@ struct SettingsView: View {
                             if controller.isImporting, let p = controller.progress {
                                 Text("Working… \(p.done)/\(p.total)")
                             } else {
-                                Text("Re-analyze library (\(videos.count) videos)")
+                                Text("Re-analyze library (\(counted(videos.count, "video")))")
                             }
                         }
                         .disabled(controller.isImporting)

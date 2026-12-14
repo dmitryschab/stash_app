@@ -353,7 +353,7 @@ struct FilmsView: View {
                      films: video.films.compactMap { filmsByID[FilmWall.identity($0)] },
                      refs: refs, seen: seen, label: label, resolve: resolve)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stashPress)
     }
 
     private func wall(runs: [MonthRun<FilmWall.Film>], savesByID: [String: Video], seen: Set<String>) -> some View {
@@ -372,7 +372,7 @@ struct FilmsView: View {
                         } label: {
                             FilmTile(film: film, ref: refs[film.id], seen: isSeen)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.stashPress)
                         // A long press is the seen toggle; a tap still opens the page.
                         .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in toggleSeen(film) })
                         .accessibilityLabel(film.accessibilityLabel + (isSeen ? ", seen" : ""))
@@ -695,7 +695,7 @@ private struct FilmPageView: View {
             ForEach(film.marks) { mark in
                 if let video = saves[mark.sourceID] {
                     NavigationLink { VideoDetailView(video: video) } label: { row(video, mark) }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.stashPress)
                 }
             }
         }

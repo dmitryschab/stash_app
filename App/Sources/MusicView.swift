@@ -388,7 +388,7 @@ struct MusicView: View {
     /// Cook's rule for the header: totals until a chip is on, then how much of the wall it left.
     private func trailing(items: [MusicShelfItem], shown: [MusicShelfItem], filter: Filter) -> String {
         guard filter != .all else {
-            return "\(items.count) records · \(musicSaves.count) saves"
+            return "\(counted(items.count, "record")) · \(counted(musicSaves.count, "save"))"
         }
         return "\(shown.count) of \(items.count)"
     }
@@ -467,7 +467,7 @@ struct MusicView: View {
                 } label: {
                     SleeveTile(item: item, artwork: sleeve(for: item), strip: strip(for: item))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.stashPress)
                 .accessibilityLabel("\(item.title), \(item.artist), \(item.clipsLabel)")
                 // Outside the link, so the tap auditions rather than opens. Albums only: a list
                 // is several releases, and its page has a button per pick.
@@ -1090,7 +1090,7 @@ struct MusicListDetailView: View {
                     }
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.stashPress)
                 .accessibilityLabel(pick.link != nil
                                     ? "Open \(pick.title)"
                                     : "Search for \(pick.title)")
@@ -1107,7 +1107,7 @@ struct MusicListDetailView: View {
                             .frame(width: 32, height: 32)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.stashPress)
                     .accessibilityLabel((isOpen ? "Hide" : "Show") + " the tracks of \(pick.title)")
                 }
             }
@@ -1287,7 +1287,7 @@ struct PreviewButton: View {
             .padding(max(5, (44 - size) / 2))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stashPress)
         .disabled(isMissing)
         .accessibilityLabel(isMissing ? "No preview for \(pick.title)"
                             : isCurrent ? "Stop preview" : "Preview \(pick.title)")

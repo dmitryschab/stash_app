@@ -84,6 +84,34 @@ struct TikTokBrainApp: App {
 /// Every section that can hold a slot on the pill. `allCases` is the catalogue, in the order
 /// Settings offers it and the order slots are drawn in; what is actually on screen is whatever
 /// subset `TabSlots` holds.
+/// Over the tab bar while the shell shows the sample library to someone who has not signed in:
+/// says whose saves these are not, and is the way back to the sign-in gate.
+private struct SamplePreviewBar: View {
+    var body: some View {
+        Button { StashSession.shared.signOut() } label: {
+            HStack(spacing: 8) {
+                Text("Sample library")
+                    .font(.archivo(13, .semibold))
+                    .foregroundStyle(Color.stashInk.opacity(0.62))
+                Spacer(minLength: 8)
+                Text("Sign in to add yours")
+                    .font(.archivo(13, .bold))
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .bold))
+            }
+            .foregroundStyle(Color.stashInk)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 44)
+            .background(Color.stashSurface, in: Capsule())
+            .overlay(Capsule().strokeBorder(Color.stashInk.opacity(0.15), lineWidth: 1))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.stashPress)
+        .padding(.horizontal, 20)
+        .accessibilityLabel("Sample library. Sign in to add your own saves")
+    }
+}
+
 enum StashTab: String, CaseIterable, Identifiable {
     // The four rich sections first, then every plain category in `librarySegments` order,
     // Library last. The order is the pill's and the Settings list's.
@@ -356,7 +384,7 @@ struct RootView: View {
                         if let userID = session.userID {
                             UserDefaults.standard.set(true, forKey: Self.welcomeKey(userID))
                         }
-                        withAnimation(.stash(.easeOut(duration: 0.25))) { welcomeDismissed = true }
+                        withAnimation(.stashFade(.easeOut(duration: 0.25))) { welcomeDismissed = true }
                     }
                 }
             } else if subscription.hasSynced && session.quota != nil {
@@ -409,7 +437,7 @@ struct RootView: View {
             splashStalled = false   // a splash shown again (sign-out, sign-in) gets its own beat
             try? await Task.sleep(for: .seconds(8))
             guard !Task.isCancelled else { return }
-            withAnimation(.stash(.easeOut(duration: 0.25))) { splashStalled = true }
+            withAnimation(.stashFade(.easeOut(duration: 0.25))) { splashStalled = true }
         }
     }
 
@@ -457,7 +485,7 @@ struct RootView: View {
             .environment(\.stashTabBarHidden, $tabBarHidden)
             // On the sections only: the search screen's own header gets no magnifier.
             .environment(\.openSearch) {
-                withAnimation(.stash(.spring(duration: 0.35, bounce: 0))) { searchOpen = true }
+                withAnimation(.stashFade(.spring(duration: 0.35, bounce: 0))) { searchOpen = true }
             }
 
             // Over the tab, under the pill: the tab keeps its scroll position for when search closes.
@@ -484,6 +512,7 @@ struct RootView: View {
                     }
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
+                if session.isSamplePreview && !searchOpen { SamplePreviewBar() }
                 StashTabBar(slots: slots, selection: $tab, reselect: $reselect,
                             searchOpen: $searchOpen, query: $query)
             }
@@ -517,7 +546,7 @@ struct RootView: View {
             }
             .presentationDetents([.large])
         }
-        .animation(.stash(.easeOut(duration: 0.25)), value: searchOpen)
+        .animation(.stashFade(.easeOut(duration: 0.25)), value: searchOpen)
         .animation(.stash(.spring(duration: 0.4, bounce: 0)), value: center.shellStatus)
         // The scenePhase watcher already fired by the time sign-in completes, so kick the
         // pipeline here — this is the first moment there is an authenticated user to work for.
@@ -546,7 +575,7 @@ struct RootView: View {
     /// No recorded id means an install upgrading from build ≤13, which had no accounts at all:
     /// adopt the library rather than deleting what the owner already imported.
     private func discardForeignLibrary() {
-        let key = "lastSignedInUserID"
+        let key = StashSession.lastUserKey
         guard let userID = session.userID else { return }
         let previous = UserDefaults.standard.string(forKey: key)
         UserDefaults.standard.set(userID, forKey: key)
@@ -598,7 +627,7 @@ private struct ImportSyncPill: View {
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.stashPress)
             .accessibilityLabel(text)
             .accessibilityHint("Opens Import")
 
@@ -609,7 +638,7 @@ private struct ImportSyncPill: View {
                         .foregroundStyle(Color.stashOnInk.opacity(0.75))
                         .minTapTarget()
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.stashPress)
                 .accessibilityLabel("Dismiss")
             }
         }
@@ -629,7 +658,7 @@ private struct ImportSyncPill: View {
         case .readingLibrary(let what, let done, let total): "\(what) \(done) of \(total)"
         // A shared TikTok has no done/total — the pill just says one is in flight.
         case .shares(let count): count == 1 ? "Syncing 1 share" : "Syncing \(count) shares"
-        case .finished(let sorted): "\(sorted) videos sorted"
+        case .finished(let sorted): "\(counted(sorted, "video")) sorted"
         case .failed(let message): message
         }
     }
@@ -702,17 +731,19 @@ struct StashTabBar: View {
     /// How wide the slot strip is. Read by the grip's release (`TabSlots.slotIndex`).
     @State private var slotStripWidth: CGFloat = 0
     @FocusState private var fieldFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var morph: CGFloat { searchOpen ? 1 : grip }
 
     var body: some View {
         ZStack {
+            // The slide is the travel Reduce Motion asks to lose; the cross-fade stays.
             tabs
-                .offset(x: morph * 64)
+                .offset(x: reduceMotion ? 0 : morph * 64)
                 .opacity(max(0, 1 - morph * 2))
                 .allowsHitTesting(!searchOpen)
             field
-                .offset(x: (1 - morph) * -30)
+                .offset(x: reduceMotion ? 0 : (1 - morph) * -30)
                 .opacity(min(1, morph * 4))
                 .allowsHitTesting(searchOpen)
         }
@@ -826,7 +857,7 @@ struct StashTabBar: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.stashPress)
             .accessibilityLabel("Close search")
         }
         .padding(.leading, 22)
@@ -884,8 +915,10 @@ struct StashTabBar: View {
     /// push. Roughly a finger's roll on the glass.
     private static let tapTravel: CGFloat = 10
 
+    // 0.35 s stays. At 0.25 s the overlay sat on "Searching…" for good in 3 of 5 simulator
+    // runs when the query was typed right after opening; the cause was not found (2026-12-14).
     private func open() {
-        withAnimation(.stash(.spring(duration: 0.35, bounce: 0))) {
+        withAnimation(.stashFade(.spring(duration: 0.35, bounce: 0))) {
             grip = 1
             searchOpen = true
         }
@@ -893,7 +926,7 @@ struct StashTabBar: View {
 
     private func close() {
         fieldFocused = false
-        withAnimation(.stash(.spring(duration: 0.35, bounce: 0))) { searchOpen = false }
+        withAnimation(.stashFade(.spring(duration: 0.35, bounce: 0))) { searchOpen = false }
     }
 
     private func color(for tab: StashTab) -> Color {

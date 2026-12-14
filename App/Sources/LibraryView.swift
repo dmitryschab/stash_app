@@ -124,7 +124,7 @@ struct LibraryView: View {
                             category: video.category ?? .other, topics: video.topics,
                             hasBuys: !video.buys.isEmpty, includeBuy: includeBuyShelf))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.stashPress)
                 }
             }
         }
@@ -190,7 +190,7 @@ struct LibraryView: View {
     /// whoever already knew the glyph. A capsule that says its own name costs one row.
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            StashWordmarkRow(trailing: "\(videos.count) saves")
+            StashWordmarkRow(trailing: counted(videos.count, "save"))
             Text("Library")
                 .font(.archivo(40, .heavy))
                 // One word, one line: at the largest text sizes the title shrinks to fit before it breaks.
@@ -204,15 +204,15 @@ struct LibraryView: View {
                 // own: two doors into one stack meant tapping the pill while Import was already
                 // showing pushed a second copy over the first.
                 Button { center.importRouteRequested = true } label: {
-                    headerAction("Import", symbol: "square.and.arrow.down")
+                    headerAction("Import", symbol: "square.and.arrow.down", primary: true)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.stashPress)
                 .accessibilityLabel("Import")
                 // Mind map lives here rather than in the tab bar — it is a view of this library.
                 NavigationLink { MindMapView() } label: {
                     headerAction("Map", symbol: "circle.hexagongrid.fill")
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.stashPress)
                 .accessibilityLabel("Mind map")
                 // Delete account and Export my data live in Settings, and guideline
                 // 5.1.1(v) asks for a deletion path the user can actually find. Behind
@@ -222,7 +222,7 @@ struct LibraryView: View {
                 Button { showSettings = true } label: {
                     headerAction("Settings", symbol: "gearshape")
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.stashPress)
                 .accessibilityLabel("Settings")
             }
             .padding(.top, 4)
@@ -230,16 +230,21 @@ struct LibraryView: View {
         .padding(.top, 8)
     }
 
-    private func headerAction(_ label: String, symbol: String) -> some View {
+    /// Import is the app's core action, so it is the one filled capsule; the other two doors
+    /// stay outlined and quieter beside it.
+    private func headerAction(_ label: String, symbol: String, primary: Bool = false) -> some View {
         HStack(spacing: 6) {
             Image(systemName: symbol)
                 .font(.system(size: 14, weight: .semibold))
-            Micro(text: label, size: 12, color: .stashInk)
+            Micro(text: label, size: 12, color: primary ? .stashOnInk : .stashInk)
         }
-        .foregroundStyle(Color.stashInk)
-        .padding(.horizontal, 12)
+        .foregroundStyle(primary ? Color.stashOnInk : Color.stashInk)
+        .padding(.horizontal, primary ? 16 : 12)
         .frame(height: 44)
-        .background(Capsule().strokeBorder(Color.stashInk, lineWidth: 1.5))
+        .background {
+            if primary { Capsule().fill(Color.stashInk) }
+            else { Capsule().strokeBorder(Color.stashInk.opacity(0.35), lineWidth: 1.5) }
+        }
         .contentShape(Capsule())
     }
 
@@ -289,7 +294,7 @@ struct LibraryView: View {
                 .background(Capsule().strokeBorder(Color.stashInk.opacity(0.28), lineWidth: 1.2))
                 .minTapTarget()
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.stashPress)
             .accessibilityLabel("All \(count) \(title.lowercased()) saves")
         }
         .frame(height: 44)
@@ -309,7 +314,7 @@ struct LibraryView: View {
                     NavigationLink { VideoDetailView(video: video) } label: {
                         PosterCard(video: video)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.stashPress)
                 }
             }
         }
@@ -330,7 +335,7 @@ struct LibraryView: View {
                     LibraryRow(video: video, tint: intent.deskTint, badge: badge,
                                badgeTint: intent.deskTint)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.stashPress)
             }
         }
         .padding(.top, 2)
@@ -366,7 +371,7 @@ struct LibraryView: View {
                 NavigationLink { VideoDetailView(video: video) } label: {
                     MoodTile(video: video)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.stashPress)
             }
         }
         .padding(.top, 8)
@@ -405,7 +410,7 @@ struct LibraryView: View {
                         }
                         .padding(.vertical, 12)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.stashPress)
                     Divider().overlay(Color.stashInk.opacity(0.12))
                 }
             }
@@ -535,7 +540,7 @@ private struct MoodTile: View {
 
 /// One of the three newest saves: a 58×74 frame on the left, title, the one-line summary, and
 /// a category dot before "Film · to watch · today".
-private struct JustSavedRow: View {
+struct JustSavedRow: View {
     let video: Video
     let intent: SaveIntent
 
@@ -621,7 +626,7 @@ private struct BuyShelfRow: View {
             .padding(.vertical, 8)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stashPress)
         .accessibilityLabel("Open \(pick.name)")
     }
 }
@@ -721,7 +726,7 @@ private struct IntentListView: View {
                     HStack {
                         StashBackButton()
                         Spacer()
-                        Micro(text: "\(videos.count) saves", size: 12,
+                        Micro(text: counted(videos.count, "save"), size: 12,
                               color: .stashInk.opacity(0.62))
                     }
                     .padding(.top, 8)
@@ -739,7 +744,7 @@ private struct IntentListView: View {
                                 NavigationLink { VideoDetailView(video: video) } label: {
                                     LibraryRow(video: video, tint: tint)
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(.stashPress)
                                 Divider().overlay(Color.stashInk.opacity(0.12))
                             }
                         }
@@ -770,7 +775,7 @@ private struct BuyListView: View {
                 HStack {
                     StashBackButton()
                     Spacer()
-                    Micro(text: "\(picks.count) picks", size: 12,
+                    Micro(text: counted(picks.count, "pick"), size: 12,
                           color: .stashInk.opacity(0.62))
                 }
                 .padding(.top, 8)

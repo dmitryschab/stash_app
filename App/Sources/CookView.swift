@@ -61,7 +61,7 @@ struct CookView: View {
     }
 
     private var trailing: String {
-        guard focus != nil else { return "\(recipes.count) recipes" }
+        guard focus != nil else { return counted(recipes.count, "recipe") }
         return "\(shown.count) of \(recipes.count)"
     }
 
@@ -140,7 +140,7 @@ struct CookView: View {
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.stashPress)
                         .accessibilityLabel(video.rowTitle)
                     }
                 }
@@ -277,7 +277,7 @@ struct TopicPicker: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.stashPress)
         }
         .padding(.horizontal, 20)
         .padding(.top, 18)
@@ -342,7 +342,7 @@ struct TopicPicker: View {
             .frame(height: 46)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stashPress)
         .overlay(alignment: .bottom) {
             Rectangle().fill(Color.stashInk.opacity(0.08)).frame(height: 1)
         }
@@ -599,7 +599,7 @@ struct CookModeView: View {
                         .frame(width: 36, height: 36)
                         .background(Circle().strokeBorder(cream, lineWidth: 1.5))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.stashPress)
                 .accessibilityLabel("Close")
                 Spacer()
                 Micro(text: title, size: 12, color: cream.opacity(0.75))
@@ -640,7 +640,7 @@ struct CookModeView: View {
                         .frame(width: 52, height: 52)
                         .background(Circle().strokeBorder(cream, lineWidth: 1.5))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.stashPress)
                 .opacity(step == 0 ? 0.35 : 1)
                 .disabled(step == 0)
                 .accessibilityLabel("Previous step")
@@ -654,7 +654,7 @@ struct CookModeView: View {
                         .frame(height: 52)
                         .background(cream, in: Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.stashPress)
             }
             Micro(text: "Screen stays awake", size: 11, color: cream.opacity(0.55))
                 .frame(maxWidth: .infinity)
@@ -677,7 +677,7 @@ struct CookModeView: View {
                     .frame(height: 44)
                     .background(Capsule().strokeBorder(cream, lineWidth: 1.5))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.stashPress)
             .padding(.top, 16)
             .accessibilityLabel("Ingredients, \(ingredients.count)")
             .accessibilityHint("Shows the full list")
@@ -771,7 +771,7 @@ struct CookModeView: View {
                     .frame(height: 52)
                     .background(cream, in: Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.stashPress)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 24)

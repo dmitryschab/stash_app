@@ -87,7 +87,7 @@ struct SearchOverlay: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    StashHeader(title: "Search", trailing: "\(videos.count) saves")
+                    StashHeader(title: "Search", trailing: counted(videos.count, "save"))
                         .padding(.top, 8)
 
                     Micro(text: "By what's said and shown", size: 12)
@@ -325,7 +325,7 @@ struct SearchOverlay: View {
                             .frame(height: 44)
                             .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.stashPress)
                     }
                 }
             }
@@ -346,7 +346,7 @@ struct SearchOverlay: View {
         VStack(spacing: 0) {
             ForEach(results, id: \.videoID) { video in
                 NavigationLink { VideoDetailView(video: video) } label: { resultRow(video) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.stashPress)
                     // A query is worth keeping once it led somewhere — the query these rows
                     // answer, which while "Searching…" shows is not the one in the field.
                     // Simultaneous rather than `onTapGesture`, which would eat the link's own tap.
