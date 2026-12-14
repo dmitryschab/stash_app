@@ -9,8 +9,9 @@
 Its own module and its own router, mounted in app.py, like embeddings_api before it.
 
 The Haul shelf knows what a save is selling but not where to buy it; its answer used to be a
-store search URL, which is a question, not an answer. This route asks a web-searching model for
-live listings and turns them into at most three offers the buyer can actually order:
+store search URL, which is a question, not an answer. This route runs a plain web search, reads
+the price each shop states on its own product page, and turns that into at most three offers the
+buyer can actually order:
 
   slot 1  the country's own Amazon storefront, whenever it stocks the item — pinned even when
           a rival is cheaper, because one trusted checkout beats ten unknown ones;
@@ -22,21 +23,23 @@ because a search-results link is exactly the non-answer this route exists to rep
 Amazon storefront is not the pin: amazon.com does not ship to a Latvian buyer the way amazon.de
 does, so it competes on price like anybody else.
 
-Money: no quota moves — the save was already paid for at import, and asking "how much is this
-thing" must not cost like saving it. What bounds the route instead is a per-user per-UTC-day
-cap (the deep-pass pattern) and a day-long answer cache shared across users, keyed on the
-product + country, so one lookup serves everyone who saved the same viral thing. Roughly $0.01
-per uncached lookup, nearly all of it the web plugin's per-request fee.
+Money: a lookup costs nothing — no model, no key, no fee. It used to be a web-searching model
+at about $0.007 a lookup, which was most of what a heavy account cost; the model was withdrawn
+and the search engine plus the shops' own structured data answer the same question for free. No
+quota moves either. What bounds the route is a per-user per-UTC-day cap (the deep-pass pattern)
+and a day-long answer cache shared across users, keyed on the product + country, so one lookup
+serves everyone who saved the same viral thing.
 
-ponytail: prices are whatever the search snippets said, not a live scrape — each offer links to
-the shop page as the source of truth. A structured product API (with an Amazon Associates
-account behind it) is the upgrade path if snippet prices prove too stale.
+shortcut: no Amazon listing is found on this path — its search page turns the box away or
+answers with accessories — so the pin below only fires if a search result is itself a priced
+Amazon page. A product API with an Amazon Associates account behind it is the upgrade.
 """
 import hashlib
 import json
 import logging
 import os
 import re
+import threading
 import time
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
@@ -48,7 +51,6 @@ import requests
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, field_validator
 
-import stash_secrets
 from cloud_import_store import (
     QUOTA_CAS_ATTEMPTS,
     DynamoImportStore,
@@ -61,28 +63,17 @@ log = logging.getLogger("stash-webhook")
 
 router = APIRouter(prefix="/v1")
 
-OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
-# Measured 2026-09-16 on ten real picks, same prompt and search: gemini-3.7-flash took 53s
-# (31s median in production, over half its calls upstream-throttled) with 26% of its links
-# dead; mercury-2.5 took 4.6s with 7% dead and a right link for every pick, at the same
-# ~$0.007 a lookup. Low reasoning: default reasoning was slower and found fewer Amazon listings.
-OFFERS_MODEL = "inception/mercury-2.5"
-OFFERS_REASONING = {"effort": "low"}
-# Reasoning tokens count against this cap. At 1200 a thinking model spent all of it thinking
-# and returned an empty answer; six offers of one JSON line each need ~300 more.
-OFFERS_MAX_OUTPUT_TOKENS = 4000
-SEARCH_MAX_RESULTS = 8
-SEARCH_TIMEOUT = 90
-
-# Measured against the live box: a 504 here is almost always an upstream provider 429 that
-# clears immediately, and it comes back fast (~11s) while a real answer took 33-69s on Gemini. So one
-# retry is worth taking, but only when the first failure was quick enough to leave room for it
-# — a slow failure means the app is already near its own 100s timeout, and a second attempt
-# would only make it wait longer for the same 502. When the app does give up, this request
-# still finishes and caches, so the user's next open is an instant hit.
-SEARCH_ATTEMPTS = 2
-RETRY_WHILE_FASTER_THAN = 25.0
-_TRANSIENT_STATUS = {408, 429, 500, 502, 503, 504}
+# Measured 2026-12-14 from the box on sixteen real picks: twelve came back with at least one shop
+# priced in the buyer's currency, in about seven seconds, for nothing. Two searches, eight
+# results each: the buyer's own region, and for a euro buyer Germany's shops as well.
+SEARCH_RESULTS = 8
+# DuckDuckGo answers a burst from one address with a 202 challenge page (seen after ~28 searches
+# in a few minutes). One search at a time, spaced out, and a pause after a refusal keep a
+# library sweep from locking the box out for everyone.
+SEARCH_GAP = 1.0
+SEARCH_COOLDOWN = 120.0
+_search_lock = threading.Lock()
+_search_clock = {"next": 0.0, "refused_until": 0.0}
 
 MAX_OFFERS = 3
 CACHE_HOURS = 24
@@ -90,8 +81,8 @@ CACHE_HOURS = 24
 # photo route free even while an answer sits behind a shop that has started refusing bots.
 PHOTO_CACHE_HOURS = 24 * 30
 # Sized for the app's library sweep, not a shopping session: at ~5 s a lookup and eight abreast
-# a hundred ran out in a minute and left the rest of a library linkless until midnight. At
-# ~$0.007 a lookup, a user who spends this to the last unit costs about $3.50.
+# a hundred ran out in a minute and left the rest of a library linkless until midnight. A lookup
+# is free now; the cap is what stops one account using up the search engine's patience.
 OFFER_DAILY_CAP = 500
 
 # Mirror of Shop.amazonHost in TikTokBrainKit/Core/Types.swift, fallback included: there is no
@@ -113,77 +104,145 @@ def _daily_cap() -> int:
     return int(os.environ.get("OFFER_DAILY_CAP") or OFFER_DAILY_CAP)
 
 
-OFFERS_SYSTEM_PROMPT = """
-You check where one product can be bought online right now. Use web search. Respond with ONLY
-a JSON object, no prose and no Markdown code fences:
-{"offers": [{"merchant": string, "url": string, "price": string, "amount": number,
-             "currency": string, "isBrandSite": boolean}]}
-
-Rules:
-- Only shops that sell the product NEW and deliver to the buyer's country.
-- ALWAYS include the preferred Amazon storefront's listing when it sells the product. Its url
-  MUST be the direct product page (…/dp/ASIN), never a search results URL.
-- Include the manufacturer's own online store when it sells directly and ships to the buyer's
-  country, with "isBrandSite": true. Every other shop is "isBrandSite": false.
-- Then other well-known retailers that ship there. Up to 6 offers total, one per shop.
-- "url" is always the concrete product page for exactly this product — never a search page, a
-  category page, or a similar-but-different model.
-- "price" is the price exactly as the shop lists it ("€94.99"); "amount" is its number
-  (94.99); "currency" is the ISO code ("EUR"). NEVER estimate: skip any shop whose current
-  price you did not see, and skip used or refurbished listings.
-- Finding nothing is a valid answer: {"offers": []}.
-""".strip()
+# shortcut: the currencies of the storefront countries above; every other buyer is priced in
+# euros. Add a row when a buyer from another currency shows up.
+_CURRENCIES = {
+    "US": "USD", "CA": "CAD", "MX": "MXN", "BR": "BRL", "GB": "GBP", "SE": "SEK", "PL": "PLN",
+    "TR": "TRY", "JP": "JPY", "AU": "AUD", "IN": "INR", "SG": "SGD", "AE": "AED",
+}
+# DuckDuckGo's region codes where they are not simply cc-cc ("lv-lv", "de-de"). A code it does
+# not know is ignored, which costs the search its local lean and nothing else.
+_SEARCH_REGIONS = {
+    "US": "us-en", "GB": "uk-en", "CA": "ca-en", "AU": "au-en", "IE": "ie-en", "IN": "in-en",
+    "SG": "sg-en", "SE": "se-sv", "BR": "br-pt", "MX": "mx-es", "BE": "be-nl", "AT": "at-de",
+    "CH": "ch-de", "DK": "dk-da", "EE": "ee-et", "CZ": "cz-cs", "GR": "gr-el", "AE": "xa-en",
+}
+_PRICE_SIGNS = {"EUR": "€", "USD": "$", "GBP": "£"}
 
 
-def _search(name: str, kind: str, country: str, storefront: str) -> str:
-    """One web-searching completion; the raw content string comes back for parsing."""
-    key = stash_secrets.secret("OPENROUTER_API_KEY")
-    if not key:
-        raise RuntimeError("offers not configured: no OPENROUTER_API_KEY")
-    lines = [f"Product: {name}"]
-    if kind:
-        lines.append(f"Kind: {kind}")
-    lines += [f"Buyer country: {country}", f"Preferred Amazon storefront: {storefront}"]
-    headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
-    body = {
-        "model": OFFERS_MODEL,
-        "temperature": 0.1,
-        "max_tokens": OFFERS_MAX_OUTPUT_TOKENS,
-        "reasoning": OFFERS_REASONING,
-        # The web plugin, engine left on auto. OpenRouter is steering new work toward its
-        # server tool, but the plugin is the shape its docs still fully specify — swap when
-        # the tool's contract is documented.
-        "plugins": [{"id": "web", "max_results": SEARCH_MAX_RESULTS}],
-        "messages": [
-            {"role": "system", "content": OFFERS_SYSTEM_PROMPT},
-            {"role": "user", "content": "\n".join(lines)},
-        ],
-    }
-    started = time.monotonic()
-    status = 0
-    for attempt in range(1, SEARCH_ATTEMPTS + 1):
-        response = requests.post(OPENROUTER_URL, headers=headers, json=body,
-                                 timeout=SEARCH_TIMEOUT)
-        if response.status_code == 200:
-            return response.json()["choices"][0]["message"]["content"]
-        status = response.status_code
-        if attempt == SEARCH_ATTEMPTS or status not in _TRANSIENT_STATUS:
-            break
-        if time.monotonic() - started >= RETRY_WHILE_FASTER_THAN:
-            break
-        log.info("openrouter %s on attempt %s, retrying", status, attempt)
-    raise RuntimeError(f"openrouter {status}")
+def _search(name: str, kind: str, country: str) -> list[dict]:
+    """Shops whose own page names this product and states a price in the buyer's currency.
 
+    Raises when the search engine refuses, so the route answers 502 and caches nothing.
+    """
+    currency = _CURRENCIES.get(country, "EUR")
+    region = _SEARCH_REGIONS.get(country, f"{country}-{country}".lower())
+    # A euro buyer also gets Germany's shops, which sell across the EU: amazon_host's reasoning.
+    regions = [region] + (["de-de"] if currency == "EUR" and region != "de-de" else [])
+    query = " ".join(part for part in (name, kind) if part)
+    urls: list[str] = []
+    for each in regions:
+        for url in _web_search(query, each)[:SEARCH_RESULTS]:
+            host = (urlparse(url).hostname or "").lower()
+            if url not in urls and not any(skip in host for skip in _NOT_A_CATALOG):
+                urls.append(url)
+    if not urls:
+        return []
+    with ThreadPoolExecutor(max_workers=len(urls)) as pool:
+        pages = list(pool.map(_page, urls))
 
-def _parse(content: str) -> list[dict]:
-    """The model's offers list, fences tolerated — same indulgence the analyzer extends."""
-    content = content.strip()
-    if content.startswith("```"):
-        content = content.split("\n", 1)[1].rsplit("```", 1)[0].strip()
-    offers = json.loads(content).get("offers")
-    if not isinstance(offers, list):
-        raise ValueError("no offers list")
+    brand = (_words(name) or [""])[0]
+    sign = _PRICE_SIGNS.get(currency)
+    offers = []
+    for url, (status, html) in zip(urls, pages):
+        # The title check is what keeps a shop selling something else under the same words out.
+        if status != 200 or not page_is_about(name, html):
+            continue
+        found = page_price(html)
+        if not found or found[1] != currency:
+            continue  # a US store's dollar price is not an offer to a buyer in Riga
+        amount = found[0]
+        host = _bare_host(url)
+        offers.append({
+            "merchant": _site_name(html) or host,
+            "url": url,
+            "price": f"{sign}{amount:.2f}" if sign else f"{amount:.2f} {currency}",
+            "amount": amount,
+            "currency": currency,
+            # The maker's own store carries the maker's name in its address.
+            "isBrandSite": len(brand) > 2 and brand in re.sub(r"[^a-z0-9]", "", host),
+        })
     return offers
+
+
+_JSON_LD = re.compile(
+    r"""<script[^>]+type\s*=\s*["']application/ld\+json["'][^>]*>(.*?)</script>""", re.S | re.I)
+_META_KEY = re.compile(r"""\b(?:property|name|itemprop)\s*=\s*["']([^"']+)["']""", re.I)
+_OG_SITE = re.compile(r"""\b(?:property|name)\s*=\s*["']og:site_name["']""", re.I)
+
+
+def _amount(value) -> float:
+    """A shop's stated price as a number, or 0: "834,00" and " 1039.00 " are both prices."""
+    text = re.sub(r"\s", "", str(value))
+    if "," in text and "." not in text:
+        text = text.replace(",", ".")
+    try:
+        return float(text)
+    except ValueError:
+        return 0.0
+
+
+def _nodes(node):
+    """Every object in a JSON-LD document, however deeply a shop nests its offer."""
+    if isinstance(node, dict):
+        yield node
+        for value in node.values():
+            yield from _nodes(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from _nodes(value)
+
+
+def page_price(html: str) -> tuple[float, str] | None:
+    """(amount, ISO currency) as the shop's own structured data states it, or None.
+
+    Never read off the visible page: a number near a currency sign is as often the crossed-out
+    price, the monthly instalment or the shipping fee.
+    """
+    for block in _JSON_LD.findall(html):
+        try:
+            document = json.loads(block)
+        except ValueError:
+            continue
+        for node in _nodes(document):
+            kinds = node.get("@type")
+            kinds = kinds if isinstance(kinds, list) else [kinds]
+            if "Offer" not in kinds and "AggregateOffer" not in kinds:
+                continue
+            spec = node.get("priceSpecification")
+            spec = spec[0] if isinstance(spec, list) and spec else spec
+            spec = spec if isinstance(spec, dict) else {}
+            amount = _amount(node.get("price") or node.get("lowPrice") or spec.get("price") or 0)
+            currency = str(node.get("priceCurrency") or spec.get("priceCurrency") or "").upper()
+            if amount > 0 and currency:
+                return amount, currency
+
+    meta: dict[str, str] = {}
+    for tag in _META_TAG.findall(html):
+        key, content = _META_KEY.search(tag), _CONTENT.search(tag)
+        if key and content:
+            meta.setdefault(key.group(1).lower(), content.group(1) or content.group(2) or "")
+    for amount_key, currency_key in (("product:price:amount", "product:price:currency"),
+                                     ("og:price:amount", "og:price:currency"),
+                                     ("price", "pricecurrency")):
+        amount = _amount(meta.get(amount_key, 0))
+        currency = meta.get(currency_key, "").strip().upper()
+        # Measured: Herman Miller's EU store writes itemprop price in cents (" 94600 " for a
+        # €946 chair), and Thomann writes whole euros ("411"). Nothing tells the two apart, so
+        # a five-figure whole number from this one tag is refused rather than shown.
+        if amount_key == "price" and amount >= 10000 and amount.is_integer():
+            continue
+        if amount > 0 and currency:
+            return amount, currency
+    return None
+
+
+def _site_name(html: str) -> str:
+    """What the shop calls itself (og:site_name), or "" — the caller falls back on the host."""
+    for tag in _META_TAG.findall(html):
+        if _OG_SITE.search(tag) and (match := _CONTENT.search(tag)):
+            return unescape(match.group(1) or match.group(2) or "").strip()
+    return ""
 
 
 def _clean(raw: dict) -> dict | None:
@@ -269,13 +328,14 @@ _CONTENT = re.compile(r"""\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')""", re.I)
 
 
 def _fetch_page(url: str) -> tuple[int, str]:
-    """(status, first 200 KB of the body) — og:image lives in <head> and a shop page runs
-    megabytes. Raises only when the shop could not be reached at all."""
+    """(status, first megabyte of the body). og:image lives in <head>, but the price does not:
+    measured on live shops, the structured data that states it sits up to 720 KB in. Raises only
+    when the shop could not be reached at all."""
     response = requests.get(url, headers=_PAGE_HEADERS, timeout=PAGE_TIMEOUT, stream=True)
     if response.status_code != 200:
         response.close()
         return response.status_code, ""
-    return 200, response.raw.read(200_000, decode_content=True).decode("utf-8", "replace")
+    return 200, response.raw.read(1_000_000, decode_content=True).decode("utf-8", "replace")
 
 
 def _page(url: str) -> tuple[int | None, str]:
@@ -334,34 +394,55 @@ _DDG_LINK = re.compile(r'<a[^>]+class="result__a"[^>]+href="([^"]+)"', re.I)
 _PRODUCT_PATH = ("/product/", "/products/", "/p/", "/dp/", "/shop/", "/item/")
 
 
-def shop_pages(name: str, kind: str, limit: int = 3) -> list[str]:
-    """The first few product pages a plain web search finds for the pick, best first.
+def _web_search(query: str, region: str = "") -> list[str]:
+    """One DuckDuckGo search as the pages it found, best first. Raises when it is refused.
 
-    DuckDuckGo's HTML endpoint, because it needs no key and no account: this lookup must keep
-    working on the day OpenRouter does not. A blocked or changed page yields no links, which
-    costs the pick its photo and nothing else.
+    The HTML endpoint, because it needs no key and no account. A form post, not a GET: measured
+    from the box, the same query is answered as a post and challenged (202) as a GET.
     """
-    query = " ".join(part for part in (name, kind) if part)
-    try:
-        response = requests.get(DDG_URL, params={"q": query}, headers=_PAGE_HEADERS,
-                                timeout=PAGE_TIMEOUT)
-        html = response.text if response.status_code == 200 else ""
-    except Exception as error:
-        log.info("photo search unread (%s): %s", query, error)
-        return []
+    with _search_lock:
+        now = time.monotonic()
+        if now < _search_clock["refused_until"]:
+            raise RuntimeError("search cooling down")
+        if (wait := _search_clock["next"] - now) > 0:
+            time.sleep(wait)
+        _search_clock["next"] = time.monotonic() + SEARCH_GAP
+        response = requests.post(DDG_URL, data={"q": query, **({"kl": region} if region else {})},
+                                 headers=_PAGE_HEADERS, timeout=PAGE_TIMEOUT)
+        if response.status_code != 200:
+            _search_clock["refused_until"] = time.monotonic() + SEARCH_COOLDOWN
+            raise RuntimeError(f"search {response.status_code}")
 
-    pages: list[str] = []
-    for href in _DDG_LINK.findall(html):
+    links: list[str] = []
+    for href in _DDG_LINK.findall(response.text):
         url = unescape(href)
         # DDG wraps results as /l/?uddg=<encoded>; older layouts link straight out.
         if "uddg=" in url:
             url = unquote(parse_qs(urlparse(url).query).get("uddg", [""])[0])
         if url.startswith("//"):
             url = "https:" + url
+        if urlparse(url).scheme in ("http", "https") and urlparse(url).hostname and url not in links:
+            links.append(url)
+    return links
+
+
+def shop_pages(name: str, kind: str, limit: int = 3) -> list[str]:
+    """The first few product pages a plain web search finds for the pick, best first.
+
+    A blocked or changed search page yields no links, which costs the pick its photo and
+    nothing else.
+    """
+    query = " ".join(part for part in (name, kind) if part)
+    try:
+        links = _web_search(query)
+    except Exception as error:
+        log.info("photo search unread (%s): %s", query, error)
+        return []
+
+    pages: list[str] = []
+    for url in links:
         host = (urlparse(url).hostname or "").lower()
-        if urlparse(url).scheme not in ("http", "https") or not host:
-            continue
-        if any(skip in host for skip in _NOT_A_CATALOG) or url in pages:
+        if any(skip in host for skip in _NOT_A_CATALOG):
             continue
         if not any(part in urlparse(url).path.lower() for part in _PRODUCT_PATH):
             continue  # a review, a hub, a category: pages that picture something else
@@ -433,11 +514,11 @@ def verify_offers(offers: list[dict]) -> list[dict]:
     """Drop offers whose product page is definitively gone, and put "imageURL" on the first
     survivor whose page shows a product photo.
 
-    The model invents plausible product URLs: measured against the live box, most non-Amazon
-    links answered 404, and small models make up Amazon ASINs, which amazon.de answers with a
-    404 too (a bot check is a 503, so a real listing still survives). A dead link is worse than no link on a card whose whole job is telling
-    someone where to buy. Every shop is checked at once rather than in turn, because the search
-    ahead of this already spends most of the app's timeout budget.
+    A dead link is worse than no link on a card whose whole job is telling someone where to
+    buy. Every shop is checked at once rather than in turn, because the search ahead of this
+    already spends part of the app's timeout budget.
+    shortcut: the search has just read these same pages, so each survivor is fetched twice;
+    hand the bodies through if the second read ever shows up in the lookup time.
     """
     if not offers:
         return offers
@@ -499,8 +580,8 @@ def _charge(store: DynamoImportStore) -> None:
     """Count one lookup against the caller's daily allowance, or 429.
 
     charge_deep_pass, re-played on its own counter: sharing DEEPPASS would let an evening of
-    shopping starve the library backfill (and the reverse). Charged up front — the OpenRouter
-    fee is spent whether or not the search finds anything.
+    shopping starve the library backfill (and the reverse). Charged up front — the searches
+    are made whether or not they find anything.
     """
     cap = _daily_cap()
     key = {"PK": store.partition, "SK": "OFFERCAP"}
@@ -569,8 +650,8 @@ class OfferRequest(BaseModel):
 def haul_offers(body: OfferRequest, store: DynamoImportStore = Depends(entitled_store)):
     """Up to three ranked offers for one pick, or an honest empty list.
 
-    `entitled_store` rather than `user_store`: this reaches OpenRouter, so it is spending,
-    and the subscription check is what stops a stranger signing in and spending it.
+    `entitled_store` rather than `user_store`: every lookup draws on a search engine that
+    rations the box, and the subscription check is what stops a stranger drawing on it.
     """
     storefront = amazon_host(body.country)
     key = _cache_key(body.country, body.name)
@@ -579,14 +660,13 @@ def haul_offers(body: OfferRequest, store: DynamoImportStore = Depends(entitled_
         return {"offers": _offers_out(cached.get("offers") or []),
                 "checkedAt": cached["checkedAt"], "cached": True}
 
-    _charge(store)  # 429 before spending OpenRouter money
+    _charge(store)  # 429 before any search is made
     try:
-        offers = rank_offers(_parse(_search(body.name, body.kind, body.country, storefront)),
-                             storefront)
+        offers = rank_offers(_search(body.name, body.kind, body.country), storefront)
     except Exception as error:
-        # The app shows its store-search fallback and tries again next open; a bad day at
-        # OpenRouter costs this screen its prices and nothing else. Nothing is cached — a
-        # failure must not become the day's answer.
+        # The app shows its store-search fallback and tries again next open; a refused search
+        # costs this screen its prices and nothing else. Nothing is cached — a failure must
+        # not become the day's answer.
         log.warning("offer lookup failed: %s", error)
         raise HTTPException(status_code=502, detail="offers unavailable")
     offers = verify_offers(offers)

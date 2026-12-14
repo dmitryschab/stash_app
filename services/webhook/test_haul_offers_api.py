@@ -39,20 +39,25 @@ def store(table):
 
 @pytest.fixture
 def provider(monkeypatch):
-    """Stand in for the OpenRouter search call, recording what it was asked."""
+    """Stand in for the web search and page reads, recording what was asked."""
     state = {"content": json.dumps({"offers": []}), "calls": []}
 
-    def search(name, kind, country, amazon_host):
-        state["calls"].append({"name": name, "kind": kind, "country": country,
-                               "amazonHost": amazon_host})
+    def search(name, kind, country):
+        state["calls"].append({"name": name, "kind": kind, "country": country})
         result = state["content"]
         if isinstance(result, Exception):
             raise result
-        return result
+        return json.loads(result)["offers"]
 
     monkeypatch.setattr(haul_offers_api, "_search", search)
     return state
 
+
+@pytest.fixture(autouse=True)
+def calm_search(monkeypatch):
+    """No waiting between searches, and no refusal carried over from another test."""
+    monkeypatch.setattr(haul_offers_api, "SEARCH_GAP", 0.0)
+    monkeypatch.setattr(haul_offers_api, "_search_clock", {"next": 0.0, "refused_until": 0.0})
 
 
 @pytest.fixture(autouse=True)
@@ -231,14 +236,17 @@ def test_countries_do_not_share_a_cache(store, provider):
         lookup(client, country="DE")
 
     assert [call["country"] for call in provider["calls"]] == ["LV", "DE"]
-    assert provider["calls"][0]["amazonHost"] == provider["calls"][1]["amazonHost"] == "www.amazon.de"
 
 
 def test_the_united_states_gets_its_own_storefront(store, provider):
+    provider["content"] = json.dumps({"offers": [
+        offer("Amazon.de", "https://www.amazon.de/dp/B0ABC12345", 80.0, currency="USD"),
+        offer("Amazon.com", "https://www.amazon.com/dp/B0ABC12345", 99.0, currency="USD")]})
     with TestClient(app) as client:
-        lookup(client, country="US")
+        body = lookup(client, country="US").json()
 
-    assert provider["calls"][0]["amazonHost"] == "www.amazon.com"
+    assert [entry["kind"] for entry in body["offers"]] == ["amazon", "other"]
+    assert body["offers"][0]["merchant"] == "Amazon.com"
 
 
 # ------------------------------------------------------------------ money
@@ -281,28 +289,13 @@ def test_a_caller_without_a_session_is_refused():
 
 
 def test_a_provider_failure_is_a_502(store, provider):
-    provider["content"] = RuntimeError("openrouter said no")
+    provider["content"] = RuntimeError("search 202")
     with TestClient(app) as client:
         assert lookup(client).status_code == 502
-
-
-def test_malformed_provider_json_is_a_502(store, provider):
-    provider["content"] = "I could not find any shops, sorry!"
-    with TestClient(app) as client:
-        assert lookup(client).status_code == 502
-
-
-def test_code_fences_around_the_json_are_tolerated(store, provider):
-    payload = json.dumps({"offers": [offer("Kept", "https://kept.example/p/1", 12.0)]})
-    provider["content"] = f"```json\n{payload}\n```"
-    with TestClient(app) as client:
-        body = lookup(client).json()
-
-    assert [entry["merchant"] for entry in body["offers"]] == ["Kept"]
 
 
 def test_a_failed_lookup_is_not_cached(store, provider):
-    provider["content"] = RuntimeError("openrouter said no")
+    provider["content"] = RuntimeError("search 202")
     with TestClient(app) as client:
         assert lookup(client).status_code == 502
         provider["content"] = json.dumps({"offers": [
@@ -513,99 +506,101 @@ def test_a_dead_brand_page_does_not_steal_the_picture(store, provider, pages):
     assert body["offers"][0]["imageURL"] == "https://img.1a.lv/mx.jpg"
 
 
-# ------------------------------------------------------------------ search retry
+# ------------------------------------------------------------------ the search behind the prices
+
+MAKER = "https://www.logitech.com/de-de/products/mice/mx-master-4.html"
+LOCAL = "https://www.1a.lv/p/logitech-mx-master-4"
+ABROAD = "https://www.bestbuy.com/site/logitech-mx-master-4"
+REVIEW = "https://www.rtings.com/mouse/reviews/logitech/mx-master-4"
+OTHER_THING = "https://www.220.lv/p/logitech-mx-keys"
 
 
-class FakePost:
-    """Stands in for requests.post, answering a scripted sequence of statuses."""
-
-    def __init__(self, *statuses, elapsed=0.0):
-        self.statuses = list(statuses)
-        self.calls = 0
-        self.elapsed = elapsed   # seconds each attempt appears to take
-
-    def __call__(self, *args, **kwargs):
-        self.calls += 1
-        status = self.statuses[min(self.calls - 1, len(self.statuses) - 1)]
-        return FakeResponse(status)
+def shop_page(title, amount, currency, site=""):
+    """A product page the way shops publish one: a title and a schema.org offer."""
+    site_tag = f'<meta property="og:site_name" content="{site}">' if site else ""
+    return (f"<html><head><title>{title}</title>{site_tag}"
+            '<script type="application/ld+json">{"@context": "https://schema.org", "@graph": ['
+            '{"@type": "Product", "name": "x", "offers": {"@type": "Offer", '
+            f'"price": "{amount}", "priceCurrency": "{currency}"}}}}]}}</script></head></html>')
 
 
-class FakeResponse:
-    def __init__(self, status):
-        self.status_code = status
+class SearchPost:
+    """Stands in for requests.post on the search page: one canned answer per region asked."""
 
-    def json(self):
-        payload = json.dumps({"offers": [
-            {"merchant": "Logitech", "url": "https://logi.example/p/mx", "price": "€99",
-             "amount": 99.0, "currency": "EUR", "isBrandSite": True}]})
-        return {"choices": [{"message": {"content": payload}}]}
+    def __init__(self, by_region, status=200):
+        self.by_region, self.status, self.calls = by_region, status, []
 
-
-def with_key(monkeypatch):
-    """The real _search runs in these tests, and it refuses without a configured key."""
-    monkeypatch.setattr(haul_offers_api.stash_secrets, "secret",
-                        lambda name: "sk-test" if name == "OPENROUTER_API_KEY" else "")
+    def __call__(self, url, data=None, headers=None, timeout=None):
+        self.calls.append(data)
+        html = ddg(*self.by_region.get(data.get("kl", ""), []))
+        return type("Response", (), {"status_code": self.status, "text": html})()
 
 
-def fake_clock(monkeypatch, per_attempt):
-    """Make each attempt appear to take `per_attempt` seconds."""
-    ticks = {"now": 0.0}
-
-    def monotonic():
-        value = ticks["now"]
-        ticks["now"] += per_attempt
-        return value
-
-    monkeypatch.setattr(haul_offers_api.time, "monotonic", monotonic)
-
-
-def test_a_fast_504_is_retried_and_the_second_answer_is_used(store, monkeypatch):
-    with_key(monkeypatch)
-    post = FakePost(504, 200)
+def test_offers_are_the_shops_whose_own_page_prices_this_product(store, pages, monkeypatch):
+    post = SearchPost({"lv-lv": [LOCAL, ABROAD, REVIEW, OTHER_THING], "de-de": [MAKER, LOCAL]})
     monkeypatch.setattr(haul_offers_api.requests, "post", post)
-    fake_clock(monkeypatch, 11.0)   # a 504 comes back fast, as measured against the live box
+    pages["pages"].update({
+        LOCAL: shop_page("Logitech MX Master 4 pele | 1a.lv", "119.00", "EUR"),
+        MAKER: shop_page("Logitech MX Master 4", "129.99", "EUR", site="Logitech"),
+        ABROAD: shop_page("Logitech MX Master 4 - Best Buy", "99.99", "USD"),   # not this buyer's money
+        REVIEW: "<html><head><title>Logitech MX Master 4 review</title></head></html>",  # no price
+        OTHER_THING: shop_page("Logitech MX Keys S", "89.00", "EUR"),           # another product
+    })
 
     with TestClient(app) as client:
-        response = lookup(client)
+        body = lookup(client).json()
 
-    assert response.status_code == 200
-    assert post.calls == 2
-    assert [entry["merchant"] for entry in response.json()["offers"]] == ["Logitech"]
+    # A euro buyer is searched for at home and in Germany, each once.
+    assert [call["kl"] for call in post.calls] == ["lv-lv", "de-de"]
+    assert [call["q"] for call in post.calls] == ["Logitech MX Master 4 mouse"] * 2
+    # The maker's store leads when Amazon has nothing; the price is the page's own.
+    assert [(entry["merchant"], entry["kind"], entry["price"]) for entry in body["offers"]] == [
+        ("Logitech", "brand", "€129.99"), ("1a.lv", "other", "€119.00")]
 
 
-def test_a_permanent_400_is_not_retried(store, monkeypatch):
-    with_key(monkeypatch)
-    post = FakePost(400)
+def test_a_dollar_buyer_is_searched_once_and_priced_in_dollars(store, pages, monkeypatch):
+    post = SearchPost({"us-en": [ABROAD, LOCAL]})
     monkeypatch.setattr(haul_offers_api.requests, "post", post)
-    fake_clock(monkeypatch, 1.0)
+    pages["pages"].update({
+        ABROAD: shop_page("Logitech MX Master 4 - Best Buy", "99.99", "USD", site="Best Buy"),
+        LOCAL: shop_page("Logitech MX Master 4 pele | 1a.lv", "119.00", "EUR"),
+    })
 
     with TestClient(app) as client:
-        assert lookup(client).status_code == 502
-    assert post.calls == 1
+        body = lookup(client, country="US").json()
+
+    assert [call["kl"] for call in post.calls] == ["us-en"]
+    assert [(entry["merchant"], entry["price"]) for entry in body["offers"]] == [("Best Buy", "$99.99")]
 
 
-def test_a_slow_failure_is_not_retried(store, monkeypatch):
-    # A 504 that took most of the caller's budget leaves no room for a second attempt, which
-    # would only make the app wait longer for the same 502.
-    with_key(monkeypatch)
-    post = FakePost(504, 200)
+def test_a_refused_search_is_a_502_and_the_next_lookup_does_not_ask_again(store, monkeypatch):
+    post = SearchPost({}, status=202)   # DuckDuckGo's challenge page
     monkeypatch.setattr(haul_offers_api.requests, "post", post)
-    fake_clock(monkeypatch, 60.0)
 
     with TestClient(app) as client:
         assert lookup(client).status_code == 502
-    assert post.calls == 1
+        assert lookup(client, name="Another thing").status_code == 502
+
+    assert len(post.calls) == 1   # the second lookup met the cooldown, not the search engine
 
 
-def test_retrying_stops_after_the_attempt_limit(store, monkeypatch):
-    with_key(monkeypatch)
-    post = FakePost(504)
-    monkeypatch.setattr(haul_offers_api.requests, "post", post)
-    fake_clock(monkeypatch, 1.0)
-
-    with TestClient(app) as client:
-        assert lookup(client).status_code == 502
-    assert post.calls == haul_offers_api.SEARCH_ATTEMPTS
+def test_the_price_is_read_from_structured_data_only():
+    price = haul_offers_api.page_price
+    assert price(shop_page("x", "1039.0", "EUR")) == (1039.0, "EUR")
+    # An aggregate offer states its lowest price; a comma is a decimal point.
+    assert price('<script type="application/ld+json">{"@type": "AggregateOffer", '
+                 '"lowPrice": "64,90", "priceCurrency": "eur"}</script>') == (64.9, "EUR")
+    # OpenGraph product tags, when the shop publishes no JSON-LD offer.
+    assert price('<meta property="product:price:amount" content="1200">'
+                 '<meta property="product:price:currency" content="EUR">') == (1200.0, "EUR")
+    # Thomann's whole euros are a price; Herman Miller's cents in the same tag are not.
+    assert price('<meta itemprop="price" content="411"><meta itemprop="priceCurrency" content="EUR">') \
+        == (411.0, "EUR")
+    assert price('<meta itemprop="priceCurrency" content="EUR" />'
+                 '<meta itemprop="price" content=" 94600 " />') is None
+    # A number on the page is not a price, and broken JSON-LD is skipped, not fatal.
+    assert price("<html><body>Now only €49.99!</body></html>") is None
+    assert price('<script type="application/ld+json">{not json</script>') is None
 
 
 # ------------------------------------------------------------------ input
@@ -746,8 +741,8 @@ class FakeSearch:
     def __init__(self, html, status=200):
         self.html, self.status, self.calls = html, status, []
 
-    def __call__(self, url, params=None, headers=None, timeout=None):
-        self.calls.append({"url": url, "params": params})
+    def __call__(self, url, data=None, headers=None, timeout=None):
+        self.calls.append({"url": url, "data": data})
         return type("Response", (), {"status_code": self.status, "text": self.html})()
 
 
@@ -765,12 +760,12 @@ def test_the_search_unwraps_duckduckgos_redirect_and_keeps_only_listings(monkeyp
         "https://www.thestyleshaker.com/product-reviews/baseus-s1-pro",
         "https://www.220.lv/en/p/baseus-s1-pro",
     ))
-    monkeypatch.setattr(haul_offers_api.requests, "get", search)
+    monkeypatch.setattr(haul_offers_api.requests, "post", search)
 
     # Amazon and TikTok are not catalogs; a hub page and a review are not listings.
     assert haul_offers_api.shop_pages("Baseus Security S1 Pro", "camera") == [
         "https://www.baseus.com/products/s1-pro", "https://www.220.lv/en/p/baseus-s1-pro"]
-    assert search.calls[0]["params"] == {"q": "Baseus Security S1 Pro camera"}
+    assert search.calls[0]["data"] == {"q": "Baseus Security S1 Pro camera"}
 
 
 def test_a_shop_that_serves_one_brand_card_everywhere_falls_back_to_its_schema(store, pages, search_results):
@@ -788,13 +783,14 @@ def test_a_shop_that_serves_one_brand_card_everywhere_falls_back_to_its_schema(s
 
 
 def test_a_blocked_search_costs_only_the_photo(monkeypatch):
-    monkeypatch.setattr(haul_offers_api.requests, "get", FakeSearch("<html>anomaly</html>", 403))
+    monkeypatch.setattr(haul_offers_api.requests, "post", FakeSearch("<html>anomaly</html>", 403))
     assert haul_offers_api.shop_pages("Baseus Security S1 Pro", "camera") == []
 
     def explode(*args, **kwargs):
         raise RuntimeError("connection reset")
 
-    monkeypatch.setattr(haul_offers_api.requests, "get", explode)
+    monkeypatch.setattr(haul_offers_api, "_search_clock", {"next": 0.0, "refused_until": 0.0})
+    monkeypatch.setattr(haul_offers_api.requests, "post", explode)
     assert haul_offers_api.shop_pages("x", "") == []
 
 
