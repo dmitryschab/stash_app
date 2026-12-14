@@ -42,14 +42,32 @@ struct CodeView: View {
             .sorted { ($0.count, $1.name) > ($1.count, $0.name) }
     }
 
-    /// The five most-used tags — plus whatever is in focus, which the picker may have set to
-    /// something far down the tail (see CookView.rowTopics).
-    private var rowTags: [TopicCount] {
-        let head = Array(tags.filter { $0.count >= TopicPicker.browseFloor }.prefix(5))
+    /// UI/UX is a subsection of Code, not a tag that has to earn its place: its chip leads the
+    /// row as soon as one save carries it. The box's analysis prompt writes this exact tag.
+    static let pinnedTag = "ui/ux"
+
+    /// The pinned tag, then the most-used ones, five in all — plus whatever is in focus, which
+    /// the picker may have set to something far down the tail (see CookView.rowTopics).
+    static func rowTags(_ tags: [TopicCount], focus: String?) -> [TopicCount] {
+        let pinned = tags.filter { $0.name == pinnedTag }
+        let popular = tags.filter { $0.count >= TopicPicker.browseFloor && $0.name != pinnedTag }
+        let head = Array((pinned + popular).prefix(5))
         guard let focus, !head.contains(where: { $0.name == focus }) else { return head }
         let selected = tags.first { $0.name == focus } ?? TopicCount(name: focus, count: 0)
         return [selected] + head.dropLast()
     }
+
+    private var rowTags: [TopicCount] { Self.rowTags(tags, focus: focus) }
+
+    #if DEBUG
+    static func selfTest() -> Bool {
+        let tags = [("ai", 40), ("python", 30), ("docker", 20), ("linux", 10), ("git", 5), ("ui/ux", 1), ("vim", 1)]
+            .map { TopicCount(name: $0.0, count: $0.1) }
+        return rowTags(tags, focus: nil).map(\.name) == ["ui/ux", "ai", "python", "docker", "linux"]   // one save is enough
+            && rowTags(tags, focus: "vim").map(\.name) == ["vim", "ui/ux", "ai", "python", "docker"]   // a tail focus joins it
+            && rowTags(Array(tags.prefix(5)), focus: nil).map(\.name) == ["ai", "python", "docker", "linux", "git"]
+    }
+    #endif
 
     private var trailing: String {
         guard focus != nil else { return counted(saves.count, "save") }
@@ -108,7 +126,9 @@ struct CodeView: View {
             HStack(spacing: 6) {
                 TopicChip(label: "All", isOn: focus == nil) { focus = nil }
                 ForEach(rowTags) { tag in
-                    TopicChip(label: tag.name, count: tag.count, isOn: focus == tag.name) {
+                    // The pinned chip is a section name, so it is written as one.
+                    TopicChip(label: tag.name == Self.pinnedTag ? "UI/UX" : tag.name, count: tag.count,
+                              isOn: focus == tag.name) {
                         focus = focus == tag.name ? nil : tag.name
                     }
                 }

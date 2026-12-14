@@ -54,6 +54,7 @@ struct TikTokBrainApp: App {
         assert(CookedLog.selfTest(), "CookedLog self-test failed")
         assert(CookMatcher.selfTest(), "CookMatcher self-test failed")
         assert(FilmWall.selfTest(), "FilmWall self-test failed")
+        assert(CodeView.selfTest(), "CodeView self-test failed")
         #endif
     }
 
