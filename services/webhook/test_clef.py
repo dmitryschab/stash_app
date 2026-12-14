@@ -83,3 +83,11 @@ def test_hashtags_fall_back_to_the_caption_when_metadata_has_no_tags():
     state = clef.state_from_metadata({"description": "lift day #gym #fitness"})
     assert state["hashtags"] == ["gym", "fitness"]
     assert state["is_original_sound"] is False
+
+
+def test_both_models_file_interface_design_under_coding():
+    # UI/UX is a subsection of Code: the map's guess and the analysis must agree on it, or a
+    # design save shows up under one shelf in the skeleton and lands on another.
+    import api_v1
+    assert "UI/UX" in clef.CATEGORIES["coding"]
+    assert "UI/UX" in api_v1.ANALYSIS_SYSTEM_PROMPT and '"ui/ux"' in api_v1.ANALYSIS_SYSTEM_PROMPT

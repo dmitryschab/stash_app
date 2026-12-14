@@ -388,9 +388,14 @@ fitness=workouts/gym/running/nutrition/health/supplements/sleep/mental health,
 style=fashion/beauty/makeup, travel=trips/destinations/hotels/flights and restaurants, cafes
 and bars to visit, home=decor/cleaning/DIY/renovation/gardening,
 learning=facts/how-to/study/science/history,
-coding=software/gadgets/AI and tags like #linux #arch #selfhosted #homelab #docker #python
-#react #vim, film=movies/TV/anime/what to watch); use other only when none fit, and for
-comedy, skits, memes and pranks.
+coding=software/gadgets/AI, UI/UX and web or app design, and tags like #linux #arch
+#selfhosted #homelab #docker #python #react #vim #uidesign #uxdesign #figma,
+film=movies/TV/anime/what to watch); use other only when none fit, and for
+comedy, skits, memes and pranks. A post about designing screens — UI, UX, web or app design,
+design systems, Figma, colour palettes, gradients and typography for interfaces — is coding,
+never learning or style, even when it is a how-to with no code in it. Design with no screen
+in it — logos, posters, print, packaging, illustration — is not coding: a tutorial or
+process video about it is learning.
 
 Captions and transcripts may be in any language; ALWAYS answer in English. Title max 60
 characters. Use empty strings or arrays when information is missing. NEVER output placeholder
@@ -433,6 +438,9 @@ Four categories carry extra structure, and the Cook, Music, film and Code screen
   list appears — and never pad to an advertised count: a "20 things" post whose text shows 17
   has 17 items. Set "detail" to "" when the post says nothing more about that item. Keep
   "summary", "techTags" and "links" as before, and put in "links" only URLs the post states.
+  When the post is about designing screens (the UI/UX posts above), make "ui/ux" the FIRST
+  entry of "techTags", spelled exactly so: the app groups those saves under that one tag, and
+  "ux", "ui design" or "design" in its place scatters them.
   Then write "before" and "after": one sentence each on how the thing is done without what
   this post shows, and how it is done with it — plain words, no commands. Use "" for both when
   the post draws no such contrast (a news item, a tools roundup).

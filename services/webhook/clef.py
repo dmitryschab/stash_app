@@ -38,7 +38,8 @@ CATEGORIES = {
     "home": "decor, interior, cleaning, DIY, renovation, gardening",
     "learning": "facts, how-to, study tips, science, history, explainers",
     "music": "songs, albums, artists, music recommendations or lists, concerts",
-    "coding": "software, programming, gadgets, AI tools, linux, self-hosting, dev tools",
+    "coding": "software, programming, gadgets, AI tools, linux, self-hosting, dev tools, "
+              "UI/UX and web or app design, Figma, colour palettes and typography for screens",
     "film": "movies, TV series, anime, what to watch, film lists",
     "other": "comedy, skits, memes, or none of the other categories fit",
 }
