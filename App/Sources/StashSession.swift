@@ -64,7 +64,7 @@ final class StashSession {
     private(set) var isDemoAccount = false
     /// Nobody is signed in: the shell is showing the sample library to someone who tapped
     /// "Look around first" on the sign-in gate. In memory only, with no tokens behind it, so
-    /// no request leaves the phone; a relaunch is back at the gate. It rides on the demo
+    /// nothing reaches the Stash server; a relaunch is back at the gate. It rides on the demo
     /// account's switches (seeded library, no import, no analysis actions).
     private(set) var isSamplePreview = false
     static let sampleUserID = "sample"

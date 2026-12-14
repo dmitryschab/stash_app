@@ -6,7 +6,7 @@
 // Sign in with Apple, plus "Continue with TikTok" in EEA/UK storefronts once TikTok approves
 // Login Kit (`TikTokLogin.signInEnabled`) — no email/password, no anonymous mode. Under both
 // sits "Look around a sample library first" (`StashSession.startSamplePreview`): the shell over
-// seeded saves with no account and no request sent, so the app can be seen before it asks for
+// seeded saves with no account and nothing sent to the box, so the app can be seen before it asks for
 // anything. It is not an account; importing anything still starts here. TikTok sits
 // under Apple's button and is drawn quieter: guideline 4.8 wants Apple offered as an equal
 // option next to any third-party login. The Apple request asks for NO scopes: the contract only needs the identity token's `sub`, and asking
