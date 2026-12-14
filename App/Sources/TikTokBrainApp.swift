@@ -831,8 +831,10 @@ struct StashTabBar: View {
     private func choose(_ tab: StashTab) {
         guard Date().timeIntervalSince(selectedAt) > 0.2 else { return }
         selectedAt = Date()
-        // Tapping the tab you are on is not a no-op: it means "take me back up".
-        if selection == tab { reselect.bump(tab) } else { selection = tab }
+        // Tapping the tab you are on is not a no-op: it means "take me back". From a pushed
+        // page that is the section's first page, kept where it was scrolled; only a tap on
+        // the first page itself goes on to its top.
+        if selection != tab { selection = tab } else if !SectionNavigation.popToRoot() { reselect.bump(tab) }
     }
 
     private var field: some View {

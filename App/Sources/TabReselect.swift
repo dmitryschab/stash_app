@@ -1,10 +1,38 @@
 // TabReselect.swift
 //
-// Tapping the tab you are already on returns that section to the top. UIKit's tab bar gives
-// this away for free; the Stash bar is a custom pill (StashTabBar), so the gesture has to be
-// wired by hand — the tap currently reaches a Button that assigns the tab it already holds.
+// Tapping the tab you are already on takes that section back: from a pushed page (a recipe, a
+// save) to the section's first page, and from the first page to its top. UIKit's tab bar gives
+// this away for free; the Stash bar is a custom pill (StashTabBar), so both are wired by hand.
 
 import SwiftUI
+import UIKit
+
+/// The pop half of a tab reselect.
+@MainActor
+enum SectionNavigation {
+    /// Pops every pushed page of the section on screen and says whether there was one. The
+    /// sections push with value-less `NavigationLink`s, so there is no path to empty; the
+    /// `UINavigationController` under each `NavigationStack` (see `SwipeBackDelegate`) is the
+    /// one handle that reaches every depth at once. Only one section exists at a time, and
+    /// search and sheets cover the bar, so the walk finds that section's stack and no other.
+    static func popToRoot() -> Bool {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard let root = scenes.first(where: { $0.activationState == .foregroundActive })?
+            .keyWindow?.rootViewController else { return false }
+        var popped = false
+        var pending = [root]
+        while let controller = pending.popLast() {
+            // Never mid-transition: a pop during a push is what corrupts the stack.
+            if let stack = controller as? UINavigationController, stack.viewControllers.count > 1,
+               stack.transitionCoordinator == nil {
+                stack.popToRootViewController(animated: !UIAccessibility.isReduceMotionEnabled)
+                popped = true
+            }
+            pending.append(contentsOf: controller.children)
+        }
+        return popped
+    }
+}
 
 /// A reselect signal. The count is the whole point: reselecting never changes `tab`, so
 /// without it `onChange` would fire once and never again.
