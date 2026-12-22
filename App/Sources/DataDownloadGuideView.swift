@@ -58,7 +58,7 @@ struct DataDownloadGuideView: View {
 
                     Text("Stash reminds you in 1 hour and again tomorrow.")
                         .font(.archivo(12, .semibold))
-                        .foregroundStyle(Color.stashInk.opacity(0.62))
+                        .foregroundStyle(Color.stashMuted)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
                         .padding(.top, 10)
@@ -121,10 +121,10 @@ struct DataDownloadGuideView: View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "lock")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color.stashInk.opacity(0.62))
+                .foregroundStyle(Color.stashMuted)
             Text("Stash reads only your Favorite Videos list from the export. Everything else in the file is ignored and never leaves your phone.")
                 .font(.archivo(13))
-                .foregroundStyle(Color.stashInk.opacity(0.62))
+                .foregroundStyle(Color.stashMuted)
                 .lineSpacing(3)
         }
     }
@@ -145,7 +145,7 @@ private func guideFormatCallout(title: String, body: String) -> some View {
         Micro(text: "The one setting that matters", size: 12,
               color: calloutInk.opacity(0.7))
         Text(title)
-            .font(.archivo(22, .heavy))
+            .font(.archivo(24, .heavy))
             .foregroundStyle(calloutInk)
         Text(body)
             .font(.archivo(13, .semibold))
@@ -159,11 +159,11 @@ private func guideFormatCallout(title: String, body: String) -> some View {
 
 private func guideSection(_ title: String, steps: [String]) -> some View {
     VStack(alignment: .leading, spacing: 12) {
-        Micro(text: title, size: 13, color: .categoryCoding)
+        Micro(text: title, size: 13, color: .categoryCoding, weight: .semibold)
         ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
             HStack(alignment: .top, spacing: 12) {
                 Text("\(index + 1)")
-                    .font(.archivo(13, .heavy))
+                    .font(.archivo(13, .semibold))
                     .foregroundStyle(Color.stashOnAccent)
                     .frame(width: 24, height: 24)
                     .background(Circle().fill(Color.stashInk))
@@ -251,10 +251,10 @@ struct InstagramSavesGuideView: View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "lock")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color.stashInk.opacity(0.62))
+                .foregroundStyle(Color.stashMuted)
             Text("Stash reads only your saved reels from the export; saved photo posts are skipped. Everything else in the file is ignored and never leaves your phone.")
                 .font(.archivo(13))
-                .foregroundStyle(Color.stashInk.opacity(0.62))
+                .foregroundStyle(Color.stashMuted)
                 .lineSpacing(3)
         }
     }

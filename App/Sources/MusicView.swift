@@ -366,7 +366,7 @@ struct MusicView: View {
                 let filter = Self.offered(focus, in: items)
                 let shown = Self.shelf(items, filter: filter, sorting: sorting)
                 VStack(alignment: .leading, spacing: 0) {
-                    StashHeader(title: "Music", trailing: trailing(items: items, shown: shown, filter: filter))
+                    StashHeader(title: "Music", trailing: trailing(items: items, shown: shown, filter: filter), loud: true)
                         .padding(.top, 8)
                     if musicSaves.isEmpty {
                         emptyState.padding(.top, 48)
@@ -428,10 +428,10 @@ struct MusicView: View {
             }
         } label: {
             HStack(spacing: 4) {
-                Micro(text: sorting.rawValue, size: 11, color: .stashInk.opacity(0.65))
+                Micro(text: sorting.rawValue, size: 14)
                 Image(systemName: "arrow.up.arrow.down")
                     .font(.system(size: 10, weight: .black))
-                    .foregroundStyle(Color.stashInk.opacity(0.65))
+                    .foregroundStyle(Color.stashMuted)
             }
             .minTapTarget()
         }
@@ -549,9 +549,9 @@ private struct SleeveTile: View {
             SleeveArt(title: item.title, artist: item.artist, artwork: artwork, strip: strip)
             HStack {
                 Micro(text: item.coverageLabel, size: 11,
-                      color: item.isWhole ? .categoryOther : .stashInk.opacity(0.62))
+                      color: item.isWhole ? .categoryOther : .stashMuted)
                 Spacer()
-                Micro(text: item.clipsLabel, size: 11, color: .stashInk.opacity(0.62))
+                Micro(text: item.clipsLabel, size: 11, color: .stashMuted)
             }
             .padding(.horizontal, 2)
         }
@@ -766,7 +766,7 @@ struct AlbumDetailView: View {
         HStack {
             StashBackButton()
             Spacer()
-            Micro(text: "Album", size: 12, color: .stashOnAccent)
+            Micro(text: "Album", size: 12, color: .stashOnAccent, weight: .semibold)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .background(SleeveArt(title: album.title, artist: album.artist).chipColor, in: Capsule())
@@ -782,9 +782,9 @@ struct AlbumDetailView: View {
                 .multilineTextAlignment(.center)
             Micro(
                 text: album.artist + (album.year.map { " · \($0)" } ?? ""),
-                size: 12, color: .stashInk.opacity(0.62)
+                size: 12, color: .stashMuted
             )
-            Micro(text: coverageLine, size: 11, color: .categoryRecipe)
+            Micro(text: coverageLine, size: 11, color: .categoryRecipe, weight: .semibold)
                 .padding(.top, 4)
         }
         .frame(maxWidth: .infinity)
@@ -804,7 +804,7 @@ struct AlbumDetailView: View {
 
     private var savesSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Micro(text: "From your TikToks · \(album.saves.count)", size: 12, color: .categoryRecipe)
+            Micro(text: "From your TikToks · \(album.saves.count)", size: 12, color: .categoryRecipe, weight: .semibold)
             ForEach(Array(album.saves.enumerated()), id: \.element.id) { index, save in
                 Link(destination: save.video.url) {
                     HStack(spacing: 12) {
@@ -823,14 +823,14 @@ struct AlbumDetailView: View {
                                 .lineLimit(1)
                             Text(saveByline(save))
                                 .font(.archivo(12))
-                                .foregroundStyle(Color.stashInk.opacity(0.62))
+                                .foregroundStyle(Color.stashMuted)
                                 .lineLimit(1)
                         }
                         Spacer(minLength: 0)
                         // The row opens the clip in TikTok, so it wears the outbound arrow.
                         Image(systemName: "arrow.up.right")
                             .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(Color.stashInk.opacity(0.62))
+                            .foregroundStyle(Color.stashMuted)
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
@@ -863,7 +863,7 @@ struct AlbumDetailView: View {
         if let collectionID = album.collectionID {
             VStack(alignment: .leading, spacing: 4) {
                 Micro(text: "Tracklist" + (album.trackCount.map { " · \($0)" } ?? ""),
-                      size: 12, color: .stashInk.opacity(0.62))
+                      size: 12, color: .stashMuted)
                 if let tracklist {
                     VStack(spacing: 0) {
                         ForEach(Array(tracklist.enumerated()), id: \.offset) { index, name in
@@ -874,7 +874,7 @@ struct AlbumDetailView: View {
                 } else {
                     Text("Fetching the tracklist…")
                         .font(.archivo(13))
-                        .foregroundStyle(Color.stashInk.opacity(0.62))
+                        .foregroundStyle(Color.stashMuted)
                         .padding(.vertical, 10)
                         .task { await store.loadTracklist(collectionID) }
                 }
@@ -910,7 +910,7 @@ struct AlbumDetailView: View {
             Spacer(minLength: 0)
             if let save {
                 Link(destination: save.video.url) {
-                    Micro(text: "▶\u{FE0E} Clip", size: 11, color: .categoryRecipe)
+                    Micro(text: "▶\u{FE0E} Clip", size: 11, color: .categoryRecipe, weight: .semibold)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background(Capsule().strokeBorder(Color.categoryRecipe, lineWidth: 1.2))
@@ -1010,7 +1010,7 @@ struct MusicListDetailView: View {
         HStack {
             StashBackButton()
             Spacer()
-            Micro(text: "Selection", size: 12, color: .stashOnAccent)
+            Micro(text: "Selection", size: 12, color: .stashOnAccent, weight: .semibold)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .background(SleeveArt(title: list.title, artist: list.subtitle).chipColor, in: Capsule())
@@ -1024,7 +1024,7 @@ struct MusicListDetailView: View {
                 .font(.archivo(27, .black))
                 .foregroundStyle(Color.stashInk)
                 .multilineTextAlignment(.center)
-            Micro(text: bylines, size: 12, color: .stashInk.opacity(0.62))
+            Micro(text: bylines, size: 12, color: .stashMuted)
             Micro(text: "\(list.picks.count) releases · saved in "
                   + list.video.bookmarkedAt.formatted(.dateTime.month(.wide)),
                   size: 11, color: .categoryRecipe)
@@ -1040,7 +1040,7 @@ struct MusicListDetailView: View {
 
     private var picksSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Micro(text: "In this video · \(list.picks.count)", size: 12, color: .categoryRecipe)
+            Micro(text: "In this video · \(list.picks.count)", size: 12, color: .categoryRecipe, weight: .semibold)
             let sleeves = sleeves
             ForEach(Array(list.picks.enumerated()), id: \.offset) { index, pick in
                 row(index: index, pick: pick, sleeve: sleeves[index])
@@ -1058,7 +1058,7 @@ struct MusicListDetailView: View {
             HStack(spacing: 12) {
                 Text("\(index + 1)")
                     .font(.archivo(12, .black))
-                    .foregroundStyle(pick.link != nil ? Color.categoryRecipe : Color.stashInk.opacity(0.62))
+                    .foregroundStyle(pick.link != nil ? Color.categoryRecipe : Color.stashMuted)
                     .frame(width: 18, alignment: .leading)
                 // The sleeve is the preview button: hear it before deciding to go looking for it.
                 pickArt(sleeve)
@@ -1080,7 +1080,7 @@ struct MusicListDetailView: View {
                                 .foregroundStyle(Color.stashInk)
                                 .lineLimit(2)
                             Micro(text: subtitle(for: pick), size: 11,
-                                  color: .stashInk.opacity(0.62))
+                                  color: .stashMuted)
                                 .lineLimit(1)
                         }
                         Spacer(minLength: 0)
@@ -1135,7 +1135,7 @@ struct MusicListDetailView: View {
                                       size: 22)
                         Text("\(number + 1)")
                             .font(.archivo(11, .black))
-                            .foregroundStyle(Color.stashInk.opacity(0.62))
+                            .foregroundStyle(Color.stashMuted)
                             .frame(width: 18, alignment: .leading)
                         Text(name)
                             .font(.archivo(13, .semibold))
@@ -1147,7 +1147,7 @@ struct MusicListDetailView: View {
             } else {
                 Text("Fetching the tracklist…")
                     .font(.archivo(13))
-                    .foregroundStyle(Color.stashInk.opacity(0.62))
+                    .foregroundStyle(Color.stashMuted)
                     .padding(.vertical, 8)
             }
         }
@@ -1179,7 +1179,7 @@ struct MusicListDetailView: View {
         Link(destination: list.video.url) {
             HStack(spacing: 8) {
                 Image(systemName: "play.fill").font(.system(size: 12, weight: .bold))
-                Micro(text: "Open the clip", size: 12, color: .stashInk)
+                Micro(text: "Open the clip", size: 12, color: .stashInk, weight: .semibold)
             }
             .foregroundStyle(Color.stashInk)
             .frame(maxWidth: .infinity)

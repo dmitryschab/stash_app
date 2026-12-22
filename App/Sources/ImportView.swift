@@ -201,7 +201,7 @@ struct ImportView: View {
     private var syncCard: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(heroTitleLine)
-                .font(.archivo(23, .heavy))
+                .font(.archivo(24, .heavy))
                 .foregroundStyle(Color.stashOnAccent)
             Text(subtitleLine)
                 .font(.archivo(13, .semibold))
@@ -248,7 +248,7 @@ struct ImportView: View {
         if quota.remaining == 0 {
             HStack(spacing: 6) {
                 Image(systemName: "hourglass").font(.system(size: 10, weight: .bold))
-                Micro(text: text, size: 11, color: Self.spentBadgeInk)
+                Micro(text: text, size: 11, color: Self.spentBadgeInk, weight: .semibold)
             }
             .foregroundStyle(Self.spentBadgeInk)
             .padding(.horizontal, 8)
@@ -448,10 +448,10 @@ struct ImportView: View {
                  + "The downloaded video is deleted straight after, and nothing is used to train "
                  + "models.")
                 .font(.archivo(13, .semibold))
-                .foregroundStyle(Color.stashInk.opacity(0.65))
+                .foregroundStyle(Color.stashMuted)
                 .fixedSize(horizontal: false, vertical: true)
             Link(destination: StashLegal.privacy) {
-                Micro(text: "Read the privacy policy", size: 12, color: .stashInk)
+                Micro(text: "Read the privacy policy", size: 12, color: .stashInk, weight: .semibold)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -469,7 +469,7 @@ struct ImportView: View {
             .opacity(controller.isImporting ? 0.5 : 1)
             Text("TikTok or Instagram: zip, folder or JSON. Stash unpacks it.")
                 .font(.archivo(12, .semibold))
-                .foregroundStyle(Color.stashInk.opacity(0.62))
+                .foregroundStyle(Color.stashMuted)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
         }
@@ -527,18 +527,18 @@ struct ImportView: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
-                        .font(.archivo(15, .heavy))
+                        .font(.archivo(15, .semibold))
                         .foregroundStyle(Color.stashInk)
                     Text(subtitle)
                         .font(.archivo(12, .semibold))
-                        .foregroundStyle(Color.stashInk.opacity(0.62))
+                        .foregroundStyle(Color.stashMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if pushes {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(Color.stashInk.opacity(0.62))
+                        .foregroundStyle(Color.stashMuted)
                 }
             }
             .padding(.horizontal, 16)
@@ -605,14 +605,14 @@ struct ImportView: View {
                 HStack(spacing: 8) {
                     Image(systemName: controller.boxStatus.symbol)
                         .font(.system(size: 12, weight: .bold))
-                    Micro(text: controller.boxStatus.label, size: 12, color: controller.boxStatus.color)
+                    Micro(text: controller.boxStatus.label, size: 12, color: controller.boxStatus.color, weight: .semibold)
                 }
                 .foregroundStyle(controller.boxStatus.color)
             }
             Button {
                 Task { await controller.pingBox() }
             } label: {
-                Micro(text: "Check again", size: 12, color: .stashInk)
+                Micro(text: "Check again", size: 12, color: .stashInk, weight: .semibold)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
                     .background(Capsule().strokeBorder(Color.stashInk, lineWidth: 1.5))
@@ -633,7 +633,7 @@ struct ImportView: View {
                         Text("\(count(category))")
                             .font(.archivo(26, .heavy))
                             .foregroundStyle(category.color.onJewel)
-                        Micro(text: category.displayName, size: 12, color: category.color.onJewel)
+                        Micro(text: category.displayName, size: 12, color: category.color.onJewel, weight: .semibold)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
@@ -646,12 +646,12 @@ struct ImportView: View {
                     HStack(spacing: 8) {
                         Image(systemName: "exclamationmark.triangle")
                             .font(.system(size: 12, weight: .bold))
-                        Micro(text: "Needs a look", size: 12, color: Color.categoryOther.asType)
+                        Micro(text: "Needs a look", size: 12, color: Color.categoryOther.asType, weight: .semibold)
                     }
                     .foregroundStyle(Color.categoryOther.asType)
                     Spacer()
                     Text("\(flagged)")
-                        .font(.archivo(15, .heavy))
+                        .font(.archivo(15, .semibold))
                         .foregroundStyle(Color.stashInk)
                         .monospacedDigit()
                 }
@@ -828,7 +828,7 @@ struct SettingsView: View {
             .onDisappear { controller.screenDidDisappear() }
             // The bar draws its title and button in the system face unless handed the text.
             .toolbar {
-                ToolbarItem(placement: .principal) { Text("Settings").font(.archivo(17, .bold)) }
+                ToolbarItem(placement: .principal) { Text("Settings").font(.archivo(17, .semibold)) }
                 ToolbarItem(placement: .confirmationAction) {
                     Button { dismiss() } label: { Text("Done").font(.archivo(16, .semibold)) }
                 }
@@ -1173,7 +1173,7 @@ struct ArchiveView: View {
         .stashForm()
         .navigationTitle("Archive")
         .toolbar {
-            ToolbarItem(placement: .principal) { Text("Archive").font(.archivo(17, .bold)) }
+            ToolbarItem(placement: .principal) { Text("Archive").font(.archivo(17, .semibold)) }
         }
         .navigationBarTitleDisplayMode(.inline)
     }

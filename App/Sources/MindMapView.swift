@@ -54,7 +54,7 @@ struct MindMapView: View {
     /// the fixed header rather than over the canvas it re-frames.
     private var fitButton: some View {
         Button { rebuild() } label: {
-            Micro(text: "Fit", size: 11, color: .stashInk)
+            Micro(text: "Fit", size: 11, color: .stashInk, weight: .semibold)
                 .padding(.horizontal, 14)
                 .frame(height: 30)
                 .background(Color.stashSurface, in: Capsule())
@@ -304,7 +304,7 @@ struct MindMapView: View {
             HStack(spacing: 10) {
                 Circle().fill(n.color).frame(width: 10, height: 10)
                 Text(n.label)
-                    .font(.archivo(14, .bold))
+                    .font(.archivo(14, .semibold))
                     .foregroundStyle(Color.stashInk)
                 if n.tier == 1 {
                     Micro(text: counted(n.count, "save"), size: 12)
@@ -350,11 +350,11 @@ struct MindMapView: View {
                 .font(.system(size: 36, weight: .semibold))
                 .foregroundStyle(Color.stashInk.opacity(0.35))
             Text("No map yet")
-                .font(.archivo(17, .bold))
+                .font(.archivo(17, .semibold))
                 .foregroundStyle(Color.stashInk)
             Text("Import and process some videos to grow your mind map.")
                 .font(.archivo(13))
-                .foregroundStyle(Color.stashInk.opacity(0.62))
+                .foregroundStyle(Color.stashMuted)
         }
     }
 }

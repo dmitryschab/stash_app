@@ -90,7 +90,7 @@ struct VideoDetailView: View {
             if let category = video.category {
                 CategoryBadge(category: category)
             } else if video.unavailable {
-                Micro(text: "Unavailable", size: 12, color: Color.categoryOther.asType)
+                Micro(text: "Unavailable", size: 12, color: Color.categoryOther.asType, weight: .semibold)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
                     .background(Capsule().strokeBorder(Color.categoryOther, lineWidth: 1.5))
@@ -149,18 +149,18 @@ struct VideoDetailView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(video.rowTitle)
-                .font(.archivo(28, .heavy))
+                .font(.archivo(28, .light))
                 .foregroundStyle(Color.stashInk)
                 .padding(.top, 16)
             Text(byline)
-                .font(.archivo(13, .semibold))
-                .foregroundStyle(Color.stashInk.opacity(0.62))
+                .font(.archivo(14))
+                .foregroundStyle(Color.stashMuted)
                 .padding(.top, 8)
             // The coding page says it in "The point" instead.
             if codingPage == nil, !video.summary.isEmpty || !video.caption.isEmpty {
                 Text(video.summary.isEmpty ? video.caption : video.summary)
-                    .font(.archivo(14))
-                    .foregroundStyle(Color.stashInk.opacity(0.85))
+                    .font(.archivo(17))
+                    .foregroundStyle(Color.stashInk)
                     .lineSpacing(4)
                     .padding(.top, 12)
             }
@@ -183,8 +183,7 @@ struct VideoDetailView: View {
     /// A section break has to out-measure the 18pt gap between the rows inside a section,
     /// or the screen reads as one undivided list.
     private func sectionHeader(_ text: String) -> some View {
-        Micro(text: text, size: 13, color: tint.asType)
-            .padding(.top, 34)
+        StashHeading(text: text).padding(.top, 6)
     }
 
     // MARK: - Payloads
@@ -214,9 +213,9 @@ struct VideoDetailView: View {
                 ForEach(Array(recipe.steps.enumerated()), id: \.offset) { index, step in
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
                         Text("\(index + 1)")
-                            .font(.archivo(19, .heavy))
+                            .font(.archivo(24, .light))
                             .foregroundStyle(tint.asType)
-                            .frame(width: 22, alignment: .leading)
+                            .frame(minWidth: 28, alignment: .leading)
                         Text(step)
                             .font(.archivo(14))
                             .foregroundStyle(Color.stashInk)
@@ -243,18 +242,18 @@ struct VideoDetailView: View {
                         Thumbnail(url: video.thumbnailURL, category: .music, size: 46)
                     } else {
                         Text("\(index + 1)")
-                            .font(.archivo(15, .black))
+                            .font(.archivo(15, .semibold))
                             .foregroundStyle(Color.stashInk.opacity(pick.link != nil ? 0.9 : 0.4))
-                            .frame(width: 22, alignment: .leading)
+                            .frame(minWidth: 28, alignment: .leading)
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(pick.title)
-                            .font(.archivo(16, .bold))
+                            .font(.archivo(16, .semibold))
                             .foregroundStyle(Color.stashInk)
                             .fixedSize(horizontal: false, vertical: true)
                         Text(pickByline(pick))
                             .font(.archivo(13))
-                            .foregroundStyle(Color.stashInk.opacity(0.62))
+                            .foregroundStyle(Color.stashMuted)
                     }
                     Spacer(minLength: 0)
                     if let link = pick.link {
@@ -320,15 +319,15 @@ struct VideoDetailView: View {
         let text = code.summary.isEmpty ? video.summary : code.summary
         if !text.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
-                Micro(text: "The point", size: 12, color: tint.onJewel.opacity(0.7))
+                Micro(text: "The point", size: 14, color: .stashInk, weight: .semibold)
                 Text(text)
-                    .font(.archivo(15, .heavy))
-                    .foregroundStyle(tint.onJewel)
+                    .font(.archivo(17))
+                    .foregroundStyle(Color.stashInk)
                     .lineSpacing(3)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .stashCard(fill: tint)
+            .stashCard(fill: tint.wash)
             .padding(.top, 16)
         }
     }
@@ -346,7 +345,7 @@ struct VideoDetailView: View {
     private func contrastColumn(_ label: String, _ text: String, highlighted: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Micro(text: label, size: 11,
-                  color: highlighted ? tint : .stashInk.opacity(0.62))
+                  color: highlighted ? tint : .stashMuted)
             Text(text)
                 .font(.archivo(13))
                 .foregroundStyle(Color.stashInk.opacity(highlighted ? 1 : 0.62))
@@ -423,9 +422,9 @@ struct VideoDetailView: View {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     if shape == .howto {
                         Text("\(index + 1)")
-                            .font(.archivo(19, .heavy))
+                            .font(.archivo(24, .light))
                             .foregroundStyle(tint.asType)
-                            .frame(width: 22, alignment: .leading)
+                            .frame(minWidth: 28, alignment: .leading)
                     } else {
                         Rectangle().fill(tint).frame(width: 8, height: 8)
                     }
@@ -437,7 +436,7 @@ struct VideoDetailView: View {
                         if open, hasDetail {
                             Text(item.detail)
                                 .font(.archivo(13))
-                                .foregroundStyle(Color.stashInk.opacity(0.62))
+                                .foregroundStyle(Color.stashMuted)
                                 .lineSpacing(2)
                                 .multilineTextAlignment(.leading)
                         }
@@ -499,12 +498,12 @@ struct VideoDetailView: View {
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(pageName(link))
-                                .font(.archivo(14, .bold))
+                                .font(.archivo(14, .semibold))
                                 .foregroundStyle(Color.stashInk)
                                 .lineLimit(1)
                             Text(host(link))
                                 .font(.archivo(12))
-                                .foregroundStyle(Color.stashInk.opacity(0.62))
+                                .foregroundStyle(Color.stashMuted)
                                 .lineLimit(1)
                         }
                         Spacer(minLength: 0)
@@ -572,12 +571,12 @@ struct VideoDetailView: View {
                         Thumbnail(url: other.thumbnailURL, category: .coding, size: 30)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(other.rowTitle)
-                                .font(.archivo(14, .bold))
+                                .font(.archivo(14, .semibold))
                                 .foregroundStyle(Color.stashInk)
                                 .lineLimit(1)
                             Text([tag, other.codeNote?.shelfLabel].compactMap { $0 }.joined(separator: " · "))
                                 .font(.archivo(12))
-                                .foregroundStyle(Color.stashInk.opacity(0.62))
+                                .foregroundStyle(Color.stashMuted)
                                 .lineLimit(1)
                         }
                         Spacer(minLength: 0)
@@ -615,13 +614,13 @@ struct VideoDetailView: View {
                         }
                         VStack(alignment: .leading, spacing: 2) {
                             Text(pick.name)
-                                .font(.archivo(14, .bold))
+                                .font(.archivo(14, .semibold))
                                 .foregroundStyle(Color.stashInk)
                                 .multilineTextAlignment(.leading)
                             if !pick.kind.isEmpty || !pick.price.isEmpty {
                                 Text([pick.kind, pick.price].filter { !$0.isEmpty }.joined(separator: " · "))
                                     .font(.archivo(12))
-                                    .foregroundStyle(Color.stashInk.opacity(0.62))
+                                    .foregroundStyle(Color.stashMuted)
                             }
                         }
                         Spacer(minLength: 0)
@@ -659,7 +658,7 @@ struct VideoDetailView: View {
                 Image(systemName: video.category == .film ? "arrow.up.right.square" : "play.rectangle")
                     .font(.system(size: 15, weight: .semibold))
                 Text(video.category == .film ? "Watch on TikTok" : "Open in TikTok")
-                    .font(.archivo(17, .heavy))
+                    .font(.archivo(17, .semibold))
             }
             .foregroundStyle(Color.stashOnInk)
             .frame(maxWidth: .infinity)

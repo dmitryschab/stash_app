@@ -110,7 +110,7 @@ struct SearchOverlay: View {
                         if isSettled, results.isEmpty {
                             Text("No saves matched.")
                                 .font(.archivo(14, .semibold))
-                                .foregroundStyle(Color.stashInk.opacity(0.62))
+                                .foregroundStyle(Color.stashMuted)
                                 .padding(.top, 24)
                         } else {
                             resultRows.padding(.top, 8)
@@ -293,7 +293,7 @@ struct SearchOverlay: View {
         HStack(spacing: 8) {
             ProgressView()
                 .controlSize(.mini)
-                .tint(.stashInk.opacity(0.62))
+                .tint(.stashMuted)
             Micro(text: "Searching…", size: 12)
         }
         .accessibilityElement(children: .ignore)
@@ -383,7 +383,7 @@ struct SearchOverlay: View {
             Thumbnail(url: video.thumbnailURL, category: video.category, size: 44)
             VStack(alignment: .leading, spacing: 2) {
                 Text(video.rowTitle)
-                    .font(.archivo(16, .bold))
+                    .font(.archivo(16, .semibold))
                     .foregroundStyle(Color.stashInk)
                     .lineLimit(1)
                 // What the save is about, so it is plain why it is here. A save still waiting
@@ -391,7 +391,7 @@ struct SearchOverlay: View {
                 if let about = video.about, !about.isEmpty {
                     Text(about)
                         .font(.archivo(13))
-                        .foregroundStyle(Color.stashInk.opacity(0.62))
+                        .foregroundStyle(Color.stashMuted)
                         .lineLimit(1)
                 }
             }

@@ -72,9 +72,7 @@ struct CategoryView: View {
     private var list: some View {
         LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(runs) { run in
-                Micro(text: run.title, size: 12, color: .stashInk.opacity(0.62))
-                    .padding(.top, 14)
-                    .padding(.bottom, 4)
+                StashHeading(text: run.title)
                     .id(run.id)
                 ForEach(run.items, id: \.videoID) { video in
                     NavigationLink { VideoDetailView(video: video) } label: {
@@ -90,7 +88,7 @@ struct CategoryView: View {
     private var emptyState: some View {
         Text("Nothing filed under \(category.displayName.lowercased()) yet.")
             .font(.archivo(14, .semibold))
-            .foregroundStyle(Color.stashInk.opacity(0.62))
+            .foregroundStyle(Color.stashMuted)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

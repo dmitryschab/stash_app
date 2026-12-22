@@ -46,7 +46,7 @@ struct WelcomeView: View {
                     "Import your TikTok saves and Stash reads the first \($0) for free. No card, nothing to cancel."
                 } ?? "Import your TikTok saves and Stash reads the first batch for free. No card, nothing to cancel.")
                     .font(.archivo(14))
-                    .foregroundStyle(Color.stashInk.opacity(0.62))
+                    .foregroundStyle(Color.stashMuted)
                     .multilineTextAlignment(.leading)
                     .lineSpacing(4)
                     .frame(maxWidth: 310, alignment: .leading)
@@ -64,7 +64,7 @@ struct WelcomeView: View {
 
                 Text("[Terms of Use](https://stash.dmitrijs.dev/terms) · [Privacy Policy](https://stash.dmitrijs.dev/privacy)")
                     .font(.archivo(12, .semibold))
-                    .foregroundStyle(Color.stashInk.opacity(0.62))
+                    .foregroundStyle(Color.stashMuted)
                     .tint(Color.stashInk)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
@@ -99,16 +99,16 @@ struct WelcomeView: View {
             ZStack {
                 Circle().fill(Color.stashInk).frame(width: 28, height: 28)
                 Text(number)
-                    .font(.archivo(13, .heavy))
+                    .font(.archivo(13, .semibold))
                     .foregroundStyle(Color.stashOnInk)
             }
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(.archivo(15, .bold))
+                    .font(.archivo(15, .semibold))
                     .foregroundStyle(Color.stashInk)
                 Text(body)
                     .font(.archivo(13))
-                    .foregroundStyle(Color.stashInk.opacity(0.62))
+                    .foregroundStyle(Color.stashMuted)
                     .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -130,7 +130,7 @@ struct WelcomeView: View {
                 .lineSpacing(3)
             Text("Your saves stay readable either way.")
                 .font(.archivo(12))
-                .foregroundStyle(Color.stashInk.opacity(0.62))
+                .foregroundStyle(Color.stashMuted)
         }
         .padding(.vertical, 16)
         .padding(.horizontal, 20)

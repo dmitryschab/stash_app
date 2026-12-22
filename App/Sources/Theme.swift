@@ -72,6 +72,24 @@ extension Color {
     static let stashCream = Color(hex: 0xF7F1E1)   // text on a fill that stays dark in both themes
     static let stashDeepInk = Color(hex: 0x1D0E06) // ink that stays ink: light jewels, shadows, scrims
 
+    /// The second ink: everything that supports a name. A colour rather than an opacity, since
+    /// regular-weight text needs more of it than the medium it used to be: 5.9:1 on the page.
+    static let stashMuted = Color(light: 0x5F594D, dark: 0xC6BEAA)
+
+    /// This jewel as a see-through surface: the page shows, and ink reads on it at 10:1 or more.
+    /// The dark page swallows more of a tint, so it takes more. Forest is the one drawn by eye.
+    var wash: Color {
+        if self == .categoryCoding { return Color(light: 0xC0D6C3, dark: 0x1E3A28) }
+        let jewel = UIColor(self)
+        return Color(uiColor: UIColor { trait in
+            jewel.resolvedColor(with: trait).withAlphaComponent(trait.userInterfaceStyle == .dark ? 0.30 : 0.22)
+        })
+    }
+
+    /// Forest as large type on its own wash: 3.9:1 in light, so 24pt and up only. The dark wash
+    /// takes ink instead, where a green word on green read as neon.
+    static let stashDeepForest = Color(light: 0x1A6F52, dark: 0xF1E8D2)
+
     // Pairings. Orange, teal, olive and amber are too light for cream in light mode: 2.6–3.6:1
     // under cream text and 2.5–3.4:1 as small type on the page, against a 4.5:1 floor.
     private static let lightJewels: [(jewel: Color, type: Color)] = {
@@ -110,14 +128,34 @@ enum StashSpacing {
 
 // MARK: - Type (Archivo)
 
+// The weights are the accent, so they are rules rather than taste:
+//   - 24 and up is light or heavy, 17 and down is regular or semibold; nothing sits between.
+//   - A section where every item brings its own large picture (Cook, Music, Films) is loud:
+//     heavy title, and its own weights below. Every other section is quiet: light title, light
+//     headings, and at most one heavy thing on the page.
+//   - A solid jewel carries that one heavy thing. Any other card is a `wash`.
+//   - Thin type on a heavy word means it is moving (`ArchivoMotion`); it lands heavy.
 extension Font {
-    /// Archivo at an explicit size; weights map onto the five bundled static faces.
-    static func archivo(_ size: CGFloat, _ weight: Font.Weight = .medium) -> Font {
-        .custom(Font.archivoName(weight), size: size)
+    /// Archivo at an explicit size; weights map onto the seven bundled static faces. Large type
+    /// grows with a large text style, or a 40pt title would triple with the body.
+    static func archivo(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        .custom(Font.archivoName(weight), size: size,
+                relativeTo: size >= 30 ? .largeTitle : size >= 24 ? .title : .body)
     }
 
     static func archivoName(_ weight: Font.Weight) -> String {
-        switch weight {
+        // A custom face does not follow Settings › Bold Text by itself, and the thin ones are
+        // the ones that setting is for.
+        if UIAccessibility.isBoldTextEnabled {
+            switch weight {
+            case .light, .regular: return "Archivo-SemiBold"
+            case .semibold: return "Archivo-ExtraBold"
+            default: break
+            }
+        }
+        return switch weight {
+        case .light: "Archivo-Light"
+        case .regular: "Archivo-Regular"
         case .black: "Archivo-Black"
         case .heavy: "Archivo-ExtraBold"
         case .bold: "Archivo-Bold"
@@ -127,16 +165,80 @@ extension Font {
     }
 }
 
-/// The app's label voice: Archivo semibold in sentence case, a step under the body. It was
-/// tracked capitals until the whole app took the sentence case Haul already spoke.
+/// One word whose weight can travel: `weight` animates, the frame does not. Drawn from the
+/// variable face (300 to 800); at rest it matches the static ones.
+struct ArchivoMotion: View, Animatable {
+    let text: String
+    let size: CGFloat
+    var weight: Double
+    @Environment(\.dynamicTypeSize) private var typeSize   // read, so a new text size redraws it
+
+    var animatableData: Double {
+        get { weight }
+        set { weight = newValue }
+    }
+
+    var body: some View {
+        // The heavy word reserves the room, so a line never rewraps mid-flight.
+        Text(text).font(Self.font(size, 800)).hidden()
+            .overlay(alignment: .topLeading) {
+                Text(text).font(Self.font(size, weight)).fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(text)
+    }
+
+    private static func font(_ size: CGFloat, _ weight: Double) -> Font {
+        let floor = UIAccessibility.isBoldTextEnabled ? 600.0 : 300.0
+        let style: UIFont.TextStyle = size >= 30 ? .largeTitle : .title1
+        let axis = 0x7767_6874   // 'wght'
+        let descriptor = UIFontDescriptor(fontAttributes: [
+            .name: "ArchivoMotion-Regular",
+            UIFontDescriptor.AttributeName(rawValue: kCTFontVariationAttribute as String): [axis: max(floor, weight)],
+        ])
+        return Font(UIFont(descriptor: descriptor, size: UIFontMetrics(forTextStyle: style).scaledValue(for: size)))
+    }
+}
+
+/// A group's name inside a page: large and light, so it is found without shouting. `unit` names
+/// what the numbers in the rows below count, once, instead of on every row.
+struct StashHeading: View {
+    let text: String
+    var unit = ""
+    /// Moves the unit in from the edge, to stand over numbers that have a chevron after them.
+    var unitInset: CGFloat = 0
+    var color: Color = .stashInk
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) { label; Spacer(minLength: 0); unitLabel }
+            VStack(alignment: .leading, spacing: 2) { label; if !unit.isEmpty { unitLabel } }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, StashSpacing.group)
+        .padding(.bottom, 4)
+    }
+
+    private var label: some View {
+        Text(text).font(.archivo(24, .light)).foregroundStyle(color).accessibilityAddTraits(.isHeader)
+    }
+
+    private var unitLabel: some View {
+        Text(unit).font(.archivo(14)).foregroundStyle(Color.stashMuted).padding(.trailing, unitInset)
+    }
+}
+
+/// The app's label voice, a step under the body: regular when it supports something, semibold
+/// when it is coloured, chosen or pressed.
 struct Micro: View {
     let text: String
-    var size: CGFloat = 12
-    var color: Color = .stashInk.opacity(0.62)
+    var size: CGFloat = 13
+    var color: Color = .stashMuted
+    var weight: Font.Weight = .regular
 
     var body: some View {
         Text(text)
-            .font(.archivo(size, .semibold))
+            .font(.archivo(size, weight))
             .foregroundStyle(color)
     }
 }
@@ -165,7 +267,7 @@ struct StashWordmarkRow: View {
             Text("STASH").font(.archivo(11, .heavy)).tracking(3.4).foregroundStyle(Color.stashInk)
             Spacer()
             if !trailing.isEmpty {
-                Micro(text: trailing, size: 13, color: .stashInk.opacity(0.62))
+                Micro(text: trailing, size: 14)
             }
             if let openSearch {
                 Button(action: openSearch) {
@@ -189,12 +291,15 @@ struct StashWordmarkRow: View {
 struct StashHeader: View {
     var title: String
     var trailing: String = ""
+    /// A section carried by pictures keeps the heavy title; see the weight rules on `Font`.
+    var loud = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             StashWordmarkRow(trailing: trailing)
             Text(title)
-                .font(.archivo(40, .heavy))
+                .font(.archivo(40, loud ? .heavy : .light))
+                .accessibilityAddTraits(.isHeader)
                 // One word, one line: at the largest text sizes the title shrinks to fit before it breaks.
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
@@ -216,7 +321,7 @@ struct StashPrimaryButton: View {
                     Image(systemName: systemImage).font(.system(size: 15, weight: .semibold))
                 }
                 Text(title)
-                    .font(.archivo(17, .heavy))
+                    .font(.archivo(17, .semibold))
             }
             .foregroundStyle(Color.stashOnInk)
             .frame(maxWidth: .infinity)
@@ -289,7 +394,7 @@ extension View {
             .font(.archivo(15))
             // The second colour is what `.secondary` resolves to inside: 62% is the lightest
             // ink that still reads 4.5:1 on cream.
-            .foregroundStyle(Color.stashInk, Color.stashInk.opacity(0.62))
+            .foregroundStyle(Color.stashInk, Color.stashMuted)
     }
 }
 
@@ -597,7 +702,7 @@ struct CategoryBadge: View {
     let category: Category
 
     var body: some View {
-        Micro(text: category.singular, size: 12, color: category.color.onJewel)
+        Micro(text: category.singular, size: 12, color: category.color.onJewel, weight: .semibold)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .background(category.color, in: Capsule())
@@ -628,11 +733,11 @@ struct StashEmptyState: View {
                 .font(.system(size: 38, weight: .semibold))
                 .foregroundStyle(tint)
             Text(waitingOnTikTok ? "Waiting on TikTok" : title)
-                .font(.archivo(17, .bold))
+                .font(.archivo(17, .semibold))
                 .foregroundStyle(Color.stashInk)
             Text(waitingOnTikTok ? waitingMessage : message)
                 .font(.archivo(13))
-                .foregroundStyle(Color.stashInk.opacity(0.62))
+                .foregroundStyle(Color.stashMuted)
                 .multilineTextAlignment(.center)
                 .lineSpacing(3)
             if offersImport {
@@ -744,7 +849,7 @@ struct TimeRail: View {
                     Micro(
                         text: entry.label,
                         size: 11,
-                        color: scrubTarget == entry.target ? .stashInk : .stashInk.opacity(0.62)
+                        color: scrubTarget == entry.target ? .stashInk : .stashMuted
                     )
                 }
                 .buttonStyle(.stashPress)
@@ -803,7 +908,7 @@ struct InfoChip: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: systemImage).font(.system(size: 11, weight: .bold))
-            Micro(text: text, size: 12, color: tint)
+            Micro(text: text, size: 12, color: tint, weight: .semibold)
         }
         .foregroundStyle(tint)
         .padding(.horizontal, 14)
@@ -965,7 +1070,7 @@ struct SkeletonShelf: View {
                     Divider().overlay(Color.stashInk.opacity(0.12))
                 }
                 if count > Self.visible {
-                    Micro(text: "+\(count - Self.visible) more sorting", size: 11, color: tint.asType)
+                    Micro(text: "+\(count - Self.visible) more sorting", size: 11, color: tint.asType, weight: .semibold)
                         .padding(.top, 8)
                 }
             }
@@ -979,7 +1084,7 @@ struct SkeletonShelf: View {
 /// hero's green card, ink everywhere else.
 struct MapBar: View {
     let shares: [(category: Category, count: Int)]
-    var ink: Color = .stashInk.opacity(0.62)
+    var ink: Color = .stashMuted
 
     var body: some View {
         let total = max(1, shares.reduce(0) { $0 + $1.count })

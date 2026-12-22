@@ -88,10 +88,10 @@ struct CodeToolsSection: View {
                 if let hero { ToolHeroCard(tool: hero).padding(.top, 14) }
                 let repeated = tools.filter { $0.people > 1 && $0.id != hero?.id }.prefix(5)
                 if !repeated.isEmpty {
-                    heading("Named more than once")
-                    ForEach(repeated) { ToolRow(tool: $0) }
+                    StashHeading(text: "Named more than once", unit: "saves", unitInset: 20)
+                    ForEach(repeated) { ToolRow(tool: $0, countsSaves: true) }
                 }
-                heading("What do you need to do?")
+                StashHeading(text: "What do you need to do?", unit: "tools", unitInset: 20)
                 ForEach(ToolMention.Job.allCases, id: \.self) { job in
                     let matching = tools.filter { $0.job == job }
                     if !matching.isEmpty { jobRow(job, matching) }
@@ -105,20 +105,11 @@ struct CodeToolsSection: View {
         }
     }
 
-    private func heading(_ text: String) -> some View {
-        Text(text)
-            .font(.archivo(19, .heavy))
-            .foregroundStyle(Color.stashInk)
-            .accessibilityAddTraits(.isHeader)
-            .padding(.top, StashSpacing.group)
-            .padding(.bottom, 4)
-    }
-
     private func jobRow(_ job: ToolMention.Job, _ tools: [ShelfTool]) -> some View {
         ToolLine(title: job.label, detail: tools.prefix(4).map(\.name).joined(separator: ", ")) {
             ToolListView(title: job.label, tools: tools)
         } trailing: {
-            Text("\(tools.count)").font(.archivo(13, .semibold)).foregroundStyle(Color.stashInk.opacity(0.62))
+            RowCount(count: tools.count, noun: "tool")
         }
     }
 
@@ -127,10 +118,10 @@ struct CodeToolsSection: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(tools.count == 1 ? "1 tool here is no longer maintained"
                                       : "\(tools.count) tools here are no longer maintained")
-                    .font(.archivo(15, .bold))
+                    .font(.archivo(17, .semibold))
                 Text("\(tools.map(\.name).formatted(.list(type: .and))) may still run, but nobody is fixing \(tools.count == 1 ? "it" : "them").")
-                    .font(.archivo(13))
-                    .foregroundStyle(Color.stashInk.opacity(0.62))
+                    .font(.archivo(14))
+                    .foregroundStyle(Color.stashMuted)
             }
             .foregroundStyle(Color.stashInk)
             .multilineTextAlignment(.leading)
@@ -172,17 +163,17 @@ struct ToolLine<Destination: View, Trailing: View>: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(.archivo(16, .bold))
+                        .font(.archivo(17, .semibold))
                         .foregroundStyle(Color.stashInk)
                     if !detail.isEmpty {
                         Text(detail)
-                            .font(.archivo(13))
-                            .foregroundStyle(Color.stashInk.opacity(0.62))
+                            .font(.archivo(14))
+                            .foregroundStyle(Color.stashMuted)
                             .lineLimit(2)
                     }
                 }
                 .multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
+                Spacer(minLength: 8)
                 trailing()
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .bold))
@@ -196,17 +187,35 @@ struct ToolLine<Destination: View, Trailing: View>: View {
     }
 }
 
+/// A light numeral for a list whose heading names the unit.
+struct RowCount: View {
+    let count: Int
+    let noun: String
+
+    var body: some View {
+        Text("\(count)")
+            .font(.archivo(24, .light).monospacedDigit())
+            .foregroundStyle(Color.stashMuted)
+            .accessibilityLabel(counted(count, noun))
+    }
+}
+
 struct ToolRow: View {
     let tool: ShelfTool
+    /// The heading above says the numbers are saves. A list that mixes saves with stars writes
+    /// the unit on the row instead.
+    var countsSaves = false
 
     var body: some View {
         ToolLine(title: tool.name, detail: tool.what.sentenceCased) {
             ToolDetailView(nameKey: tool.nameKeys.min() ?? tool.id)
         } trailing: {
-            if tool.mentions.count > 1 {
+            if countsSaves {
+                RowCount(count: tool.mentions.count, noun: "save")
+            } else if tool.mentions.count > 1 {
                 Text(counted(tool.mentions.count, "save"))
-                    .font(.archivo(13, .bold))
-                    .foregroundStyle(Color.categoryCoding)
+                    .font(.archivo(14))
+                    .foregroundStyle(Color.stashMuted)
             } else if let repo = tool.repo {
                 ToolStars(count: repo.stars)
             }
@@ -220,9 +229,9 @@ struct ToolStars: View {
     var body: some View {
         HStack(spacing: 3) {
             Image(systemName: "star").font(.system(size: 10, weight: .bold))
-            Text(count.formatted(.number.notation(.compactName))).font(.archivo(13, .semibold))
+            Text(count.formatted(.number.notation(.compactName))).font(.archivo(14))
         }
-        .foregroundStyle(Color.stashInk.opacity(0.62))
+        .foregroundStyle(Color.stashMuted)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(count.formatted()) stars on GitHub")
     }
@@ -231,39 +240,63 @@ struct ToolStars: View {
 /// The command and its Copy button. Copying is the point: Universal Clipboard carries it to the
 /// Mac the command is for.
 struct InstallLine: View {
+    enum Surface { case page, wash, solid }
+
     let command: String
-    /// Drawn on a jewel card rather than on the page.
-    var onJewel = false
-    @State private var copied = false
+    /// What it is drawn on: the page, a see-through card, or the solid face of that card.
+    var surface = Surface.page
+    @Binding var copied: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    /// A card keeps one line and drops the middle of a long command; its page shows all of it.
+    private var isOnCard: Bool { surface != .page }
+    /// Beside the button a long command broke after every word, and inside its own flags.
+    private var isStacked: Bool { typeSize >= .xxLarge || (!isOnCard && command.count > 26) }
+
     var body: some View {
-        // Beside the button, a command at the largest text sizes breaks after every word.
-        let layout = typeSize.isAccessibilitySize
+        let layout = isStacked
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
         layout {
             Text(command)
                 .font(.system(.footnote, design: .monospaced))
-                .foregroundStyle(onJewel ? Color.stashOnAccent : .stashInk)
+                .foregroundStyle(surface == .solid ? Color.stashCream : .stashInk)
                 .multilineTextAlignment(.leading)
+                .lineLimit(isOnCard ? 1 : nil)
+                .truncationMode(.middle)
                 .frame(maxWidth: .infinity, alignment: .leading)
             CopyButton(text: command, copied: $copied) {
-                Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
-                    .font(.archivo(14, .bold))
-                    .foregroundStyle(onJewel ? Color.stashInk : .stashOnInk)
+                Text(label)
+                    .font(.archivo(14, .semibold))
+                    .foregroundStyle(surface == .solid ? Color.stashDeepInk : .stashOnAccent)
                     .padding(.horizontal, 14)
-                    .frame(minHeight: 44)
-                    .background(onJewel ? Color.stashBackground : .stashInk,
-                                in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .frame(minWidth: 88, maxWidth: isStacked ? .infinity : nil, minHeight: 44)
+                    .background(surface == .solid ? Color.stashCream : .categoryCoding,
+                                in: RoundedRectangle(cornerRadius: 11, style: .continuous))
             }
+            .fixedSize(horizontal: !isStacked, vertical: true)
             .accessibilityLabel(copied ? "Copied" : "Copy the install command")
         }
         .padding(4)
-        .padding(.leading, 10)
-        .padding(.top, typeSize.isAccessibilitySize ? 8 : 0)
-        .background {
-            let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-            if onJewel { shape.fill(Color.stashInk.opacity(0.22)) } else { shape.strokeBorder(Color.stashInk, lineWidth: 1.5) }
+        .padding(.leading, isStacked ? 6 : 10)
+        .padding(.top, isStacked ? 8 : 0)
+        .padding(isStacked ? [.trailing, .bottom] : [], 6)
+        .background(ground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    /// Each face of a card keeps its own word: swapping it mid-reveal smeared one over the other.
+    private var label: String {
+        switch surface {
+        case .page: copied ? "Copied" : "Copy"
+        case .wash: "Copy"
+        case .solid: "Copied"
+        }
+    }
+
+    private var ground: Color {
+        switch surface {
+        case .page: Color.categoryCoding.wash
+        case .wash: Color(light: 0xE0E8DA, dark: 0x152A1D)
+        case .solid: Color(hex: 0x175F47)
         }
     }
 }
@@ -288,31 +321,70 @@ struct CopyButton<Label: View>: View {
     }
 }
 
+/// The one heavy word on the Code screen, on a see-through card. Copying turns the card solid for
+/// as long as the button says Copied: the solid face opens from the button as a circle, so every
+/// pixel is one face or the other and the text is never caught halfway between two colours.
 private struct ToolHeroCard: View {
     let tool: ShelfTool
+    @State private var copied = false
 
     var body: some View {
+        face(solid: false)
+            .overlay {
+                face(solid: true)
+                    .clipShape(CircleReveal(progress: copied ? 1 : 0))
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .animation(.stash(.easeOut(duration: 0.35)), value: copied)
+    }
+
+    private func face(solid: Bool) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             NavigationLink { ToolDetailView(nameKey: tool.nameKeys.min() ?? tool.id) } label: {
                 HStack(alignment: .top, spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Micro(text: tool.people > 1 ? "\(tool.people) people told you about this" : "Your latest find",
-                              size: 13, color: .stashOnAccent)
-                        Text(tool.name).font(.archivo(30, .heavy))
-                        if !tool.what.isEmpty { Text(tool.what.sentenceCased).font(.archivo(14)) }
+                        Text(tool.people > 1 ? "\(tool.people) people told you about this" : "Your latest find")
+                            .font(.archivo(14))
+                        ArchivoMotion(text: tool.name, size: 30, weight: copied ? 300 : 800)
+                            .foregroundStyle(solid ? Color.stashCream : .stashDeepForest)
+                        if !tool.what.isEmpty { Text(tool.what.sentenceCased).font(.archivo(17)) }
                     }
                     .multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.system(size: 15, weight: .bold))
+                    Image(systemName: "chevron.right").font(.system(size: 15, weight: .semibold))
                 }
-                .foregroundStyle(Color.stashOnAccent)
+                .foregroundStyle(solid ? Color.stashCream : .stashInk)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.stashPress)
-            if let install = tool.repo?.install, !install.isEmpty { InstallLine(command: install, onJewel: true) }
+            if let install = tool.repo?.install, !install.isEmpty {
+                InstallLine(command: install, surface: solid ? .solid : .wash, copied: $copied)
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .stashCard(fill: .categoryCoding)
+        .frame(maxWidth: .infinity, maxHeight: solid ? .infinity : nil, alignment: .topLeading)
+        .padding(18)
+        // The solid face is the light one in both themes: the dark forest under dark text read as
+        // a photo negative of the card it replaced.
+        .background(solid ? Color(hex: 0x1A6F52) : Color.categoryCoding.wash)
+    }
+}
+
+/// A circle growing out of the Copy button, in the card's bottom trailing corner.
+private struct CircleReveal: Shape {
+    var progress: Double
+
+    var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let centre = CGPoint(x: rect.maxX - 66, y: rect.maxY - 44)
+        let radius = hypot(centre.x - rect.minX, centre.y - rect.minY) * progress
+        return Path(ellipseIn: CGRect(x: centre.x - radius, y: centre.y - radius,
+                                      width: radius * 2, height: radius * 2))
     }
 }
 
@@ -327,7 +399,7 @@ struct ToolListView: View {
             VStack(alignment: .leading, spacing: 0) {
                 StashBackButton().padding(.top, 8)
                 Text(title)
-                    .font(.archivo(30, .heavy))
+                    .font(.archivo(34, .light))
                     .foregroundStyle(Color.stashInk)
                     .accessibilityAddTraits(.isHeader)
                     .padding(.vertical, 10)
@@ -353,6 +425,9 @@ struct ToolDetailView: View {
     @Query(filter: #Predicate<Video> { $0.categoryRaw == "coding" },
            sort: \Video.bookmarkedAt, order: .reverse) private var saves: [Video]
     private var store: ToolStore { ToolStore.shared }
+    /// The name arrives thin and lands heavy, once.
+    @State private var landed = false
+    @State private var copied = false
 
     var body: some View {
         // ponytail: merged on each render of this one page; cache it if a library of thousands drags.
@@ -384,63 +459,73 @@ struct ToolDetailView: View {
 
     @ViewBuilder
     private func page(_ tool: ShelfTool, alongside: [(tool: ShelfTool, videos: Int)]) -> some View {
-        Text(tool.name)
-            .font(.archivo(34, .heavy))
-            .foregroundStyle(Color.stashInk)
+        ArchivoMotion(text: tool.name, size: 34, weight: landed ? 800 : 300)
+            .foregroundStyle(Color.categoryCoding)
             .fixedSize(horizontal: false, vertical: true)
+            .onAppear { withAnimation(.stash(.easeOut(duration: 0.5).delay(0.15))) { landed = true } }
             .accessibilityAddTraits(.isHeader)
             .padding(.top, 10)
         if !tool.what.isEmpty {
             Text(tool.what.sentenceCased)
-                .font(.archivo(15))
+                .font(.archivo(17))
                 .foregroundStyle(Color.stashInk)
                 .padding(.top, 4)
         }
         if let repo = tool.repo { facts(repo).padding(.top, 10) }
         if let repo = tool.repo, !repo.install.isEmpty {
-            InstallLine(command: repo.install).padding(.top, 18)
+            InstallLine(command: repo.install, copied: $copied).padding(.top, 18)
             Text("From \(repo.fullName) on GitHub. Copy here, paste on your computer.")
-                .font(.archivo(13))
-                .foregroundStyle(Color.stashInk.opacity(0.62))
+                .font(.archivo(14))
+                .foregroundStyle(Color.stashMuted)
                 .padding(.top, 8)
         }
         choices(tool).padding(.top, 18)
-        heading("What they said", counted(tool.mentions.count, "video"))
-        ForEach(tool.mentions, id: \.video.videoID) { mention in
-            ToolLine(title: mention.video.author.isEmpty ? mention.video.rowTitle : "@\(mention.video.author)",
-                     detail: mention.said) {
-                VideoDetailView(video: mention.video)
-            } trailing: { EmptyView() }
-        }
+        StashHeading(text: "What they said", unit: counted(tool.mentions.count, "video"))
+        ForEach(tool.mentions, id: \.video.videoID) { quote($0) }
         if !alongside.isEmpty {
-            heading("Shown alongside it", "")
+            StashHeading(text: "Shown alongside it")
             ForEach(alongside, id: \.tool.id) { ToolRow(tool: $0.tool) }
         }
         openButton(tool).padding(.top, StashSpacing.group)
     }
 
-    private func heading(_ text: String, _ trailing: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(text).font(.archivo(19, .heavy)).foregroundStyle(Color.stashInk)
-                .accessibilityAddTraits(.isHeader)
-            Spacer()
-            Micro(text: trailing, size: 12)
+    /// What was said leads and who said it signs it: down this list you read claims, not handles.
+    private func quote(_ mention: ShelfTool.Mention) -> some View {
+        let author = mention.video.author.isEmpty ? mention.video.rowTitle : "@\(mention.video.author)"
+        return VStack(spacing: 0) {
+            NavigationLink { VideoDetailView(video: mention.video) } label: {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        if !mention.said.isEmpty {
+                            Text(mention.said).font(.archivo(17)).foregroundStyle(Color.stashInk)
+                        }
+                        Text(author).font(.archivo(14, .semibold)).foregroundStyle(Color.categoryCoding)
+                    }
+                    .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Color.stashMuted)
+                }
+                .padding(.vertical, 12)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.stashPress)
+            Divider().overlay(Color.stashInk.opacity(0.12))
         }
-        .padding(.top, StashSpacing.group)
-        .padding(.bottom, 4)
     }
 
     private func facts(_ repo: ToolRepo) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 14) {
                 ToolStars(count: repo.stars)
-                if !repo.license.isEmpty { Micro(text: repo.license, size: 13) }
+                if !repo.license.isEmpty { Micro(text: repo.license, size: 14) }
                 if let pushed = try? Date(repo.pushedAt, strategy: .iso8601) {
-                    Micro(text: "Updated \(pushed.formatted(.dateTime.month(.abbreviated).year()))", size: 13)
+                    Micro(text: "Updated \(pushed.formatted(.dateTime.month(.abbreviated).year()))", size: 14)
                 }
             }
             if repo.archived {
-                Micro(text: "No longer maintained: its owners archived it.", size: 13, color: .categoryRecipe)
+                Micro(text: "No longer maintained: its owners archived it.", size: 14, color: .categoryRecipe, weight: .semibold)
             }
         }
     }
@@ -452,7 +537,7 @@ struct ToolDetailView: View {
                 let on = current == state
                 Button { store.set(on ? nil : state, for: tool) } label: {
                     Text(state.label)
-                        .font(.archivo(14, .bold))
+                        .font(.archivo(14, on ? .semibold : .regular))
                         .foregroundStyle(on ? Color.stashOnInk : .stashInk)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background { if on { Capsule().fill(Color.stashInk) } }
@@ -463,7 +548,7 @@ struct ToolDetailView: View {
             }
         }
         .padding(3)
-        .overlay(Capsule().strokeBorder(Color.stashInk, lineWidth: 1.5))
+        .overlay(Capsule().strokeBorder(Color.stashInk.opacity(0.5), lineWidth: 1))
     }
 
     /// Its repository, else a link one of its videos gave for it, else a search for it.
@@ -477,7 +562,7 @@ struct ToolDetailView: View {
             ?? stated.map { ("Open its website", $0) } ?? ("Search the web", search.url!)
         return Link(destination: url) {
             HStack(spacing: 8) {
-                Text(label).font(.archivo(17, .heavy))
+                Text(label).font(.archivo(17, .semibold))
                 Image(systemName: "arrow.up.right").font(.system(size: 14, weight: .bold))
             }
             .foregroundStyle(Color.stashOnInk)
@@ -489,6 +574,14 @@ struct ToolDetailView: View {
 }
 
 // MARK: - On a save's page
+
+/// An install line that keeps its own Copied state, one per tool in the list.
+private struct SaveInstallLine: View {
+    let command: String
+    @State private var copied = false
+
+    var body: some View { InstallLine(command: command, copied: $copied) }
+}
 
 /// The tools one save names, each with its install line: what the save was for. When the creator
 /// kept the links behind a comment, says they were found without one.
@@ -504,7 +597,7 @@ struct SaveToolsSection: View {
         VStack(alignment: .leading, spacing: 0) {
             if let gate = video.commentGate, found > 0 {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("No need to comment “\(gate)”").font(.archivo(17, .heavy))
+                    Text("No need to comment “\(gate)”").font(.archivo(17, .semibold))
                     Text(Self.foundLine(found, of: tools.count)).font(.archivo(14))
                 }
                 .foregroundStyle(Color.stashInk)
@@ -512,8 +605,7 @@ struct SaveToolsSection: View {
                 .stashOutlineCard()
                 .padding(.top, 12)
             }
-            Micro(text: tools.count == 1 ? "The tool" : "\(tools.count) tools", size: 13, color: .categoryCoding)
-                .padding(.top, 34)
+            StashHeading(text: tools.count == 1 ? "The tool" : "\(tools.count) tools")
             ForEach(tools, id: \.key) { tool in
                 ToolLine(title: tool.name, detail: (tool.said.isEmpty ? tool.what : tool.said).sentenceCased, divided: false) {
                     ToolDetailView(nameKey: tool.key)
@@ -521,14 +613,14 @@ struct SaveToolsSection: View {
                     if let repo = repos[tool.key] { ToolStars(count: repo.stars) }
                 }
                 if let install = repos[tool.key]?.install, !install.isEmpty {
-                    InstallLine(command: install).padding(.bottom, 14)
+                    SaveInstallLine(command: install).padding(.bottom, 14)
                 }
                 Divider().overlay(Color.stashInk.opacity(0.12))
             }
             if installs.count > 1 {
                 CopyButton(text: installs.joined(separator: "\n"), copied: $copiedAll) {
                     Text(copiedAll ? "Copied" : "Copy all \(installs.count) commands")
-                        .font(.archivo(17, .heavy))
+                        .font(.archivo(17, .semibold))
                         .foregroundStyle(Color.stashOnInk)
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)

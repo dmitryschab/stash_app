@@ -37,7 +37,7 @@ struct FilmSection: View {
     }
 
     private var sectionHeader: some View {
-        Micro(text: films.count == 1 ? "Film" : "\(films.count) films", size: 13, color: tint.asType)
+        Micro(text: films.count == 1 ? "Film" : "\(films.count) films", size: 13, color: tint.asType, weight: .semibold)
             .padding(.top, 20)
     }
 
@@ -67,7 +67,7 @@ struct FilmSection: View {
             if let year = pick.year {
                 Text(String(year))
                     .font(.archivo(11))
-                    .foregroundStyle(Color.stashInk.opacity(0.62))
+                    .foregroundStyle(Color.stashMuted)
             }
         }
         .frame(width: 100, alignment: .leading)
@@ -165,7 +165,7 @@ struct FilmSleeve: View {
         Color.categoryFilm
             .overlay(alignment: .bottomLeading) {
                 if showsTitle {
-                    Micro(text: title, size: 14, color: .stashOnAccent)
+                    Micro(text: title, size: 14, color: .stashOnAccent, weight: .semibold)
                         .lineLimit(3)
                         .padding(10)
                 }

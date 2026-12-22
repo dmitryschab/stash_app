@@ -104,7 +104,7 @@ struct LatelyEvidenceView: View {
     private func heading(kicker: String, title: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Micro(text: kicker, size: 13,
-                  color: .stashInk.opacity(0.62))
+                  color: .stashMuted)
             Text(title)
                 .font(.archivo(27, .heavy))
                 .foregroundStyle(Color.stashInk)
@@ -116,7 +116,7 @@ struct LatelyEvidenceView: View {
     private func explanation(_ text: String) -> some View {
         Text(text)
             .font(.archivo(14, .semibold))
-            .foregroundStyle(Color.stashInk.opacity(0.62))
+            .foregroundStyle(Color.stashMuted)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -125,7 +125,7 @@ struct LatelyEvidenceView: View {
     private func section(_ title: String, _ saves: [Video]) -> some View {
         if !saves.isEmpty {
             Micro(text: title, size: 12,
-                  color: .stashInk.opacity(0.62))
+                  color: .stashMuted)
                 .padding(.top, 8)
             rows(saves)
         }
@@ -143,13 +143,13 @@ struct LatelyEvidenceView: View {
             Thumbnail(url: video.thumbnailURL, category: video.category, size: 46)
             VStack(alignment: .leading, spacing: 2) {
                 Text(video.rowTitle)
-                    .font(.archivo(16, .bold))
+                    .font(.archivo(16, .semibold))
                     .foregroundStyle(Color.stashInk)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                 Text(video.bookmarkedAt.formatted(.dateTime.month(.abbreviated).day().year()))
                     .font(.archivo(13))
-                    .foregroundStyle(Color.stashInk.opacity(0.62))
+                    .foregroundStyle(Color.stashMuted)
             }
             Spacer(minLength: 0)
             Image(systemName: "arrow.up.right")

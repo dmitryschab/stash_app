@@ -52,7 +52,7 @@ struct SignInView: View {
                 .padding(.top, 20)
             Text("Stash turns the videos you bookmark on TikTok into a searchable library. Sign in to keep it yours.")
                 .font(.archivo(14))
-                .foregroundStyle(Color.stashInk.opacity(0.62))
+                .foregroundStyle(Color.stashMuted)
                 .multilineTextAlignment(.leading)
                 .lineSpacing(4)
                 .frame(maxWidth: 300, alignment: .leading)
@@ -133,7 +133,7 @@ struct SignInView: View {
     private var cloudNote: some View {
         Text("\(tiktokStorefront == nil ? "Apple shares only an anonymous ID." : "Apple shares only an anonymous ID, TikTok your display name.") To sort your saves, Stash sends their audio to Groq for speech-to-text and their text to AWS Bedrock for analysis.")
             .font(.archivo(12))
-            .foregroundStyle(Color.stashInk.opacity(0.62))
+            .foregroundStyle(Color.stashMuted)
             .multilineTextAlignment(.center)
             .lineSpacing(3)
             .frame(maxWidth: 320)
@@ -144,7 +144,7 @@ struct SignInView: View {
     private var consentLine: some View {
         Text("By continuing you agree to the [Terms](https://stash.dmitrijs.dev/terms) and [Privacy Policy](https://stash.dmitrijs.dev/privacy).")
             .font(.archivo(12, .semibold))
-            .foregroundStyle(Color.stashInk.opacity(0.62))
+            .foregroundStyle(Color.stashMuted)
             .tint(Color.stashInk)
             .multilineTextAlignment(.center)
             .frame(maxWidth: 320)
@@ -168,7 +168,7 @@ struct SignInView: View {
     private var codeToggle: some View {
         Button { showsCodeField = true } label: {
             Micro(text: "Have a code?", size: 12,
-                  color: .stashInk.opacity(0.62))
+                  color: .stashMuted, weight: .semibold)
                 .minTapTarget()
         }
         .buttonStyle(.stashPress)

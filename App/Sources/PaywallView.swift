@@ -48,7 +48,7 @@ struct PaywallView: View {
                     .padding(.top, 20)
                 Text("Everything you save, read back as recipes, track lists and summaries you can search.")
                     .font(.archivo(14))
-                    .foregroundStyle(Color.stashInk.opacity(0.62))
+                    .foregroundStyle(Color.stashMuted)
                     .multilineTextAlignment(.leading)
                     .lineSpacing(4)
                     .frame(maxWidth: 300, alignment: .leading)
@@ -119,17 +119,17 @@ struct PaywallView: View {
             if store.loadFailed && store.displayPrice.isEmpty {
                 Text("The App Store is not answering right now. Check your connection and try again.")
                     .font(.archivo(13))
-                    .foregroundStyle(Color.stashInk.opacity(0.62))
+                    .foregroundStyle(Color.stashMuted)
                     .multilineTextAlignment(.center)
             } else if store.displayPrice.isEmpty {
                 ProgressView().tint(.stashInk)
             } else {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("\(store.displayPrice) per month")
-                        .font(.archivo(20, .heavy))
+                        .font(.archivo(24, .heavy))
                         .foregroundStyle(Color.stashInk)
                     Micro(text: "Cancel any time", size: 12,
-                          color: .stashInk.opacity(0.62))
+                          color: .stashMuted)
                 }
             }
         }
@@ -147,7 +147,7 @@ struct PaywallView: View {
                     ProgressView().tint(.stashOnInk)
                 } else {
                     Text("Subscribe")
-                        .font(.archivo(17, .heavy))
+                        .font(.archivo(17, .semibold))
                         .foregroundStyle(Color.stashOnInk)
                 }
             }
@@ -175,7 +175,7 @@ struct PaywallView: View {
             Task { error = await store.restore() }
         } label: {
             Micro(text: "Restore purchases", size: 12,
-                  color: .stashInk.opacity(0.62))
+                  color: .stashMuted, weight: .semibold)
                 .minTapTarget()
         }
         .buttonStyle(.stashPress)
@@ -186,7 +186,7 @@ struct PaywallView: View {
     private var renewalTerms: some View {
         Text("Payment is charged to your Apple ID at confirmation of purchase. The subscription renews each month unless you cancel at least 24 hours before the period ends. Manage or cancel it in your App Store account settings.")
             .font(.archivo(11))
-            .foregroundStyle(Color.stashInk.opacity(0.62))
+            .foregroundStyle(Color.stashMuted)
             .multilineTextAlignment(.center)
             .lineSpacing(3)
             .frame(maxWidth: 320)
@@ -195,7 +195,7 @@ struct PaywallView: View {
     private var legalLine: some View {
         Text("[Terms of Use](https://stash.dmitrijs.dev/terms) · [Privacy Policy](https://stash.dmitrijs.dev/privacy)")
             .font(.archivo(12, .semibold))
-            .foregroundStyle(Color.stashInk.opacity(0.62))
+            .foregroundStyle(Color.stashMuted)
             .tint(Color.stashInk)
             .multilineTextAlignment(.center)
     }
@@ -205,13 +205,13 @@ struct PaywallView: View {
     private var accountLinks: some View {
         HStack(spacing: 28) {
             Button { session.signOut() } label: {
-                Micro(text: "Sign out", size: 12, color: .stashInk.opacity(0.62))
+                Micro(text: "Sign out", size: 12, color: .stashMuted, weight: .semibold)
                     .minTapTarget()
             }
             .buttonStyle(.stashPress)
             Button { confirmingDelete = true } label: {
                 Micro(text: "Delete account", size: 12,
-                      color: .stashInk.opacity(0.62))
+                      color: .stashMuted, weight: .semibold)
                     .minTapTarget()
             }
             .buttonStyle(.stashPress)

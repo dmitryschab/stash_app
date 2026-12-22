@@ -113,9 +113,7 @@ struct LibraryView: View {
     private var justSaved: some View {
         let newest = justSavedVideos
         if !newest.isEmpty {
-            Micro(text: "Just saved", size: 12, color: .stashInk)
-                .frame(height: 44)
-                .padding(.top, 16)
+            StashHeading(text: "Just saved")
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(newest.enumerated()), id: \.element.videoID) { index, video in
                     if index > 0 { Divider().overlay(Color.stashInk.opacity(0.12)) }
@@ -158,9 +156,7 @@ struct LibraryView: View {
 
     /// A desk with nothing landed yet, named so the skeletons under it read as a shelf.
     private func sortingHeader(_ intent: SaveIntent) -> some View {
-        Micro(text: "\(intent.deskTitle) · sorting", size: 12, color: intent.deskTint)
-            .frame(height: 44)
-            .padding(.top, 16)
+        StashHeading(text: intent.deskTitle, unit: "sorting", color: intent.deskTint)
     }
 
     /// The buy shelf's unit is a pick, not a video, and it is cross-category on purpose —
@@ -190,13 +186,7 @@ struct LibraryView: View {
     /// whoever already knew the glyph. A capsule that says its own name costs one row.
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            StashWordmarkRow(trailing: counted(videos.count, "save"))
-            Text("Library")
-                .font(.archivo(40, .heavy))
-                // One word, one line: at the largest text sizes the title shrinks to fit before it breaks.
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .foregroundStyle(Color.stashInk)
+            StashHeader(title: "Library", trailing: counted(videos.count, "save"))
             // A wrap, not a row: at the accessibility text sizes three capsules outgrow the
             // width, and a row squeezed them until "IMPORT" broke mid-word.
             FlexibleWrap(spacing: 8) {
@@ -236,14 +226,14 @@ struct LibraryView: View {
         HStack(spacing: 6) {
             Image(systemName: symbol)
                 .font(.system(size: 14, weight: .semibold))
-            Micro(text: label, size: 12, color: primary ? .stashOnInk : .stashInk)
+            Micro(text: label, size: 14, color: primary ? .stashOnInk : .stashInk, weight: primary ? .semibold : .regular)
         }
         .foregroundStyle(primary ? Color.stashOnInk : Color.stashInk)
         .padding(.horizontal, primary ? 16 : 12)
         .frame(height: 44)
         .background {
             if primary { Capsule().fill(Color.stashInk) }
-            else { Capsule().strokeBorder(Color.stashInk.opacity(0.35), lineWidth: 1.5) }
+            else { Capsule().strokeBorder(Color.stashInk.opacity(0.5), lineWidth: 1) }
         }
         .contentShape(Capsule())
     }
@@ -280,18 +270,18 @@ struct LibraryView: View {
         HStack(alignment: .center, spacing: 6) {
             // Colour marks the shelf; it no longer fills it. The name is the only tint left
             // here, and the capsule beside it carries the count.
-            Micro(text: title, size: 12, color: tint.asType)
+            Text(title).font(.archivo(24, .light)).foregroundStyle(tint.asType).accessibilityAddTraits(.isHeader)
             Spacer()
             NavigationLink { destination() } label: {
                 HStack(spacing: 4) {
-                    Micro(text: "All \(count)", size: 11)
+                    Micro(text: "All \(count)", size: 14)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(Color.stashInk.opacity(0.62))
+                        .foregroundStyle(Color.stashMuted)
                 }
                 .padding(.horizontal, 12)
-                .frame(height: 28)
-                .background(Capsule().strokeBorder(Color.stashInk.opacity(0.28), lineWidth: 1.2))
+                .frame(minHeight: 30)
+                .background(Capsule().strokeBorder(Color.stashInk.opacity(0.5), lineWidth: 1))
                 .minTapTarget()
             }
             .buttonStyle(.stashPress)
@@ -395,7 +385,7 @@ struct LibraryView: View {
                             Thumbnail(url: video.thumbnailURL, category: nil, size: 44)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(video.rowTitle)
-                                    .font(.archivo(16, .bold))
+                                    .font(.archivo(16, .semibold))
                                     .foregroundStyle(Color.stashInk)
                                     .lineLimit(1)
                                 Text("Not classified yet")
@@ -452,7 +442,7 @@ extension SaveIntent {
         case .tryIt: .categoryCoding
         case .mood: .categoryStyle
         // 0.62 is the floor for the micro type this tints, not a taste call.
-        case .reference: .stashInk.opacity(0.62)
+        case .reference: .stashMuted
         }
     }
 
@@ -506,13 +496,13 @@ private struct PosterCard: View {
         VStack(alignment: .leading, spacing: 4) {
             ShelfArt(video: video, width: 104, height: 128)
             Text(video.rowTitle)
-                .font(.archivo(12, .bold))
+                .font(.archivo(12, .semibold))
                 .foregroundStyle(Color.stashInk)
                 .multilineTextAlignment(.leading)
                 .lineLimit(2, reservesSpace: true)
             Text(video.topics.first ?? video.category?.singular ?? "")
                 .font(.archivo(11))
-                .foregroundStyle(Color.stashInk.opacity(0.62))
+                .foregroundStyle(Color.stashMuted)
                 .lineLimit(1)
         }
         .frame(width: 104, alignment: .leading)
@@ -528,7 +518,7 @@ private struct MoodTile: View {
         VStack(alignment: .leading, spacing: 4) {
             ShelfArt(video: video, width: nil, height: 104)
             Text(video.rowTitle)
-                .font(.archivo(12, .bold))
+                .font(.archivo(12, .semibold))
                 .foregroundStyle(Color.stashInk)
                 .multilineTextAlignment(.leading)
                 .lineLimit(1)
@@ -555,14 +545,14 @@ struct JustSavedRow: View {
             ShelfArt(video: video, width: 58, height: 74)
             VStack(alignment: .leading, spacing: 4) {
                 Text(video.rowTitle)
-                    .font(.archivo(15, .bold))
+                    .font(.archivo(17, .semibold))
                     .foregroundStyle(Color.stashInk)
                     .multilineTextAlignment(.leading)
                     .lineLimit(2)
                 if !video.summary.isEmpty {
                     Text(video.summary)
-                        .font(.archivo(12))
-                        .foregroundStyle(Color.stashInk.opacity(0.62))
+                        .font(.archivo(14))
+                        .foregroundStyle(Color.stashMuted)
                         .multilineTextAlignment(.leading)
                         .lineLimit(2)
                 }
@@ -571,7 +561,7 @@ struct JustSavedRow: View {
                 Micro(text: [[video.category?.singular, intent.deskTitle.lowercased()]
                                  .compactMap { $0 }.joined(separator: ", ").sentenceCased, when]
                           .compactMap { $0 }.joined(separator: " · "),
-                      size: 11, color: tint.asType)
+                      size: 13, color: tint.asType, weight: .semibold)
                     .lineLimit(2)
             }
             .frame(minHeight: 74)
@@ -602,18 +592,18 @@ private struct BuyShelfRow: View {
                           category: video.category, size: 44)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(pick.name)
-                        .font(.archivo(14, .bold))
+                        .font(.archivo(14, .semibold))
                         .foregroundStyle(Color.stashInk)
                         .lineLimit(1)
                     Text([pick.kind, video.author.isEmpty ? "" : "@\(video.author)"]
                         .filter { !$0.isEmpty }.joined(separator: " · "))
-                        .font(.archivo(12))
-                        .foregroundStyle(Color.stashInk.opacity(0.62))
+                        .font(.archivo(14))
+                        .foregroundStyle(Color.stashMuted)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)
                 if !price.isEmpty {
-                    Micro(text: price, size: 11, color: .stashHaul)
+                    Micro(text: price, size: 11, color: .stashHaul, weight: .semibold)
                         .padding(.horizontal, 8)
                         .frame(height: 28)
                         .background(Capsule().strokeBorder(Color.stashHaul, lineWidth: 1.2))
@@ -647,7 +637,7 @@ struct LibraryRow: View {
             Thumbnail(url: video.thumbnailURL, category: video.category, size: 52)
             VStack(alignment: .leading, spacing: 2) {
                 Text(video.rowTitle)
-                    .font(.archivo(15, .bold))
+                    .font(.archivo(17, .semibold))
                     .foregroundStyle(Color.stashInk)
                     .multilineTextAlignment(.leading)
                     .lineLimit(2)
@@ -655,18 +645,18 @@ struct LibraryRow: View {
                 // find the save you mean; the topic/meta line stays for saves without one.
                 if !video.summary.isEmpty {
                     Text(video.summary)
-                        .font(.archivo(12))
-                        .foregroundStyle(Color.stashInk.opacity(0.62))
+                        .font(.archivo(14))
+                        .foregroundStyle(Color.stashMuted)
                         .multilineTextAlignment(.leading)
                         .lineLimit(1)
                 } else {
                     HStack(spacing: 4) {
                         if let topic = video.topics.first {
-                            Micro(text: topic, size: 11, color: tint.asType)
+                            Micro(text: topic, size: 11, color: tint.asType, weight: .semibold)
                         }
                         Text(meta)
-                            .font(.archivo(12))
-                            .foregroundStyle(Color.stashInk.opacity(0.62))
+                            .font(.archivo(14))
+                            .foregroundStyle(Color.stashMuted)
                             .lineLimit(1)
                     }
                 }
@@ -675,7 +665,7 @@ struct LibraryRow: View {
             if let badge {
                 // A label, not a control — the row behind it is the target. It only has to be
                 // readable, which at 7.5 pt it was not.
-                Micro(text: badge, size: 11, color: badgeTint)
+                Micro(text: badge, size: 12, color: badgeTint, weight: .semibold)
                     .padding(.horizontal, 8)
                     .frame(height: 28)
                     .background(Capsule().strokeBorder(badgeTint, lineWidth: 1.2))
@@ -727,18 +717,16 @@ private struct IntentListView: View {
                         StashBackButton()
                         Spacer()
                         Micro(text: counted(videos.count, "save"), size: 12,
-                              color: .stashInk.opacity(0.62))
+                              color: .stashMuted)
                     }
                     .padding(.top, 8)
                     Text(title)
-                        .font(.archivo(28, .heavy))
+                        .font(.archivo(34, .light))
                         .foregroundStyle(tint.asType)
                         .padding(.top, 16)
                     LazyVStack(alignment: .leading, spacing: 0) {
                         ForEach(sections, id: \.id) { section in
-                            Micro(text: section.title, size: 12, color: .stashInk.opacity(0.62))
-                                .padding(.top, 18)
-                                .padding(.bottom, 4)
+                            StashHeading(text: section.title)
                                 .id(section.id)
                             ForEach(section.items, id: \.videoID) { video in
                                 NavigationLink { VideoDetailView(video: video) } label: {
@@ -776,11 +764,11 @@ private struct BuyListView: View {
                     StashBackButton()
                     Spacer()
                     Micro(text: counted(picks.count, "pick"), size: 12,
-                          color: .stashInk.opacity(0.62))
+                          color: .stashMuted)
                 }
                 .padding(.top, 8)
                 Text("To buy")
-                    .font(.archivo(28, .heavy))
+                    .font(.archivo(34, .light))
                     .foregroundStyle(Color.stashHaul)
                     .padding(.top, 16)
                 LazyVStack(alignment: .leading, spacing: 0) {
