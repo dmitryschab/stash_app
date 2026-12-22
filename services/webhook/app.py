@@ -4,9 +4,10 @@ Receives TikTok's "archive ready" webhooks, verifies the signature, and durably
 records each event. The archive download + favourite extraction is a separate
 worker built once the app is approved and we can see a real payload.
 
-Everything under /v1 lives in seven routers: stash_auth (sign-in and account),
+Everything under /v1 lives in ten routers: stash_auth (sign-in and account),
 api_v1 (transcript, analyzer proxy, transient media), cloud_import_api (imports),
-embeddings_api (search vectors), haul_offers_api (live prices for picks),
+embeddings_api (search vectors), about_api and search_api (search), tools_api (the tools
+coding saves name), haul_offers_api (live prices for picks),
 tiktok_connect (linking and unlinking the user's TikTok account) and tiktok_sync
 (its daily Favorite Videos sync).
 Only /health and /v1/auth/* are reachable without a per-user Stash JWT.
@@ -62,6 +63,9 @@ app.include_router(about_router)
 # Haiku picks which of search's candidates answer the request — one route, a daily cap. See search_api.py.
 from search_api import router as search_router  # noqa: E402
 app.include_router(search_router)
+# The tools coding saves name, and their repositories — two routes, daily caps. See tools_api.py.
+from tools_api import router as tools_router  # noqa: E402
+app.include_router(tools_router)
 # Haul's price check — one route, a daily cap instead of quota. See haul_offers_api.py.
 from haul_offers_api import router as haul_offers_router  # noqa: E402
 app.include_router(haul_offers_router)

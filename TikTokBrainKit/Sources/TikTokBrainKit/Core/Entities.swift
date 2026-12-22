@@ -50,8 +50,14 @@ import SwiftData
     /// lightweight migration and an existing library opens unchanged.
     public var about: String? = nil
     /// Which generation of about-text `about` is; 0 = owed one. See `BoxAboutClient.revision`.
-    /// Anything that changes the words an about-text is written from sets this back to 0.
+    /// Anything that changes the words an about-text is written from calls `wordsChanged()`.
     public var aboutRevision: Int = 0
+    /// JSONEncoder-encoded [ToolMention]: the software this save tells you about, nil until
+    /// `ToolsBackfill` reaches it. Only coding saves are ever asked about.
+    public var toolsJSON: Data? = nil
+    /// Which generation of tool list `toolsJSON` is; 0 = owed one. Goes back to 0 with
+    /// `aboutRevision`, because both are written from the same words (`wordsChanged`).
+    public var toolsRevision: Int = 0
     public init(videoID: String, url: URL, bookmarkedAt: Date) {
         self.videoID = videoID
         self.url = url
@@ -86,6 +92,13 @@ import SwiftData
 }
 
 public extension Video {
+    /// The words the box writes from changed, so everything it wrote from them is owed again.
+    /// The old text and tools stay until the new ones land.
+    func wordsChanged() {
+        aboutRevision = 0
+        toolsRevision = 0
+    }
+
     /// A row Clef has filed but nothing has read: a category and no words. The old on-device
     /// pipeline and the demo seed also leave `cloudAnalysisRevision == 0` behind, but with a
     /// title — so the revision is not the test, the emptiness is.

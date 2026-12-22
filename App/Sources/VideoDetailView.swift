@@ -12,8 +12,8 @@
 // TIKTOK" — nothing on this screen plays the clip itself, so "open" undersold what the button does.
 //
 // A coding save is laid out as a result, not a clip: the point (the code note's summary) in a
-// forest card under the byline, a before/after pair when the analysis wrote one, the items as
-// tappable takeaways, the clip as a compact row, link rows, tag chips that filter the Code tab,
+// forest card under the byline, a before/after pair when the analysis wrote one, the tools it
+// names with their install lines (ToolsView), the items as tappable takeaways, the clip as a compact row, link rows, tag chips that filter the Code tab,
 // and "more like this". Its TikTok action is a circled arrow in the top bar, so the foot holds
 // nothing for the floating tab bar to cover.
 
@@ -286,10 +286,18 @@ struct VideoDetailView: View {
         if let before = code.before, let after = code.after {
             beforeAfter(before, after)
         }
-        if !code.items.isEmpty {
-            sectionHeader(code.headline(checked: code.items.filter(video.isChecked).count))
+        let tools = video.tools
+        if !tools.isEmpty { SaveToolsSection(video: video) }
+        // A roundup's items are its tools: with those laid out above, only what they missed is left.
+        let items = code.shape != .tools || tools.isEmpty ? code.items : code.items.filter { item in
+            let key = ToolMention.key(item.text)
+            return !tools.contains { key.contains($0.key) || $0.key.contains(key) }
+        }
+        if !items.isEmpty {
+            sectionHeader(code.shape == .tools && !tools.isEmpty
+                          ? "Also named" : code.headline(checked: items.filter(video.isChecked).count))
             VStack(spacing: 0) {
-                ForEach(Array(code.items.enumerated()), id: \.offset) { index, item in
+                ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                     codeItemRow(index: index, item: item, shape: code.shape, links: code.links)
                     if code.shape != .howto {
                         Divider().overlay(Color.stashInk.opacity(0.12))
@@ -357,7 +365,7 @@ struct VideoDetailView: View {
     /// One row per item, laid out by `CodeData.shape`: tick boxes for a checklist, a link per
     /// tool, and for a howto or an explainer a takeaway row — the square marker (a number on a
     /// howto, where the order is the content), the text, and a chevron that opens the detail
-    /// inline. No mono, no copy button: nobody runs these from a phone.
+    /// inline. No copy button on these: what is worth copying is the tools' install lines above.
     @ViewBuilder
     private func codeItemRow(index: Int, item: CodeItem, shape: CodeData.Kind, links: [URL]) -> some View {
         switch shape {

@@ -67,6 +67,14 @@ final class StashSession {
     /// nothing reaches the Stash server; a relaunch is back at the gate. It rides on the demo
     /// account's switches (seeded library, no import, no analysis actions).
     private(set) var isSamplePreview = false
+    /// The library on screen is `SampleData`'s, whoever is looking at it.
+    var isSampleLibrary: Bool {
+        #if DEBUG
+        isDemoAccount || CommandLine.arguments.contains("-seedSample")
+        #else
+        isDemoAccount
+        #endif
+    }
     static let sampleUserID = "sample"
     /// The account the local library belongs to (written by RootView.discardForeignLibrary).
     static let lastUserKey = "lastSignedInUserID"
