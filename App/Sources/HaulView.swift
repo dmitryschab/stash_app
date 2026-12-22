@@ -133,7 +133,7 @@ struct HaulView: View {
         VStack(alignment: .leading, spacing: 4) {
             StashHeader(title: "Haul", trailing: "\(counted(items.count, "product")) · \(counted(Set(items.map(\.video.videoID)).count, "save"))")
             Text("Good finds, all together.")
-                .font(.archivo(15, .semibold)).foregroundStyle(Color.stashInk)
+                .font(.archivo(17)).foregroundStyle(Color.stashInk)
         }
     }
 
@@ -141,7 +141,8 @@ struct HaulView: View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 18, weight: .medium)).accessibilityHidden(true)
-            TextField("Search your finds", text: $query)
+            TextField("", text: $query, prompt: Text("Search your finds").foregroundStyle(Color.stashMuted))
+                .accessibilityLabel("Search your finds")
                 .font(.archivo(15))
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 .submitLabel(.search).focused($searching)
@@ -157,7 +158,7 @@ struct HaulView: View {
         .padding(.leading, 16).padding(.trailing, query.isEmpty ? 16 : 2)
         .frame(minHeight: 48)
         .background(Color.stashSurface, in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.stashHaul, lineWidth: 1.25))
+        .overlay(Capsule().strokeBorder(Color.stashHaul.opacity(0.6), lineWidth: 1))
     }
 
     private var categoryChips: some View {
@@ -186,7 +187,8 @@ struct HaulView: View {
     private var listHeading: some View {
         HStack {
             Text(status == .all ? "Your finds" : "\(status.rawValue.sentenceCased) · \(shown.count)")
-                .font(.archivo(13, .semibold))
+                .font(.archivo(24, .light))
+                .accessibilityAddTraits(.isHeader)
             Spacer()
             Menu {
                 Picker("Sort finds", selection: $sort) {
@@ -194,7 +196,7 @@ struct HaulView: View {
                 }
             } label: {
                 HStack(spacing: 4) {
-                    Text(sort.rawValue).font(.archivo(13))
+                    Text(sort.rawValue).font(.archivo(14))
                     Image(systemName: "arrow.up.arrow.down").font(.system(size: 11))
                 }.frame(minHeight: 44)
             }
@@ -254,7 +256,7 @@ struct HaulView: View {
     private var noResults: some View {
         VStack(spacing: 12) {
             Image(systemName: "magnifyingglass").font(.system(size: 28)).foregroundStyle(Color.stashHaul)
-            Text("No matching finds").font(.archivo(20, .bold))
+            Text("No matching finds").font(.archivo(24, .light))
             Text("Try a product, brand, or creator, or change your filters.")
                 .font(.archivo(14)).multilineTextAlignment(.center)
             if filtering {
@@ -304,7 +306,7 @@ private struct HaulSaveCard: View {
             .padding(.horizontal, 12).background(Color.stashSurface)
         }
         .clipShape(RoundedRectangle(cornerRadius: 18))
-        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Color.stashHaul, lineWidth: 1.25))
+        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Color.stashHaul.opacity(0.6), lineWidth: 1))
     }
 
     private var sourceHeader: some View {
@@ -314,8 +316,8 @@ private struct HaulSaveCard: View {
                     HaulProductArtwork(video: save.video)
                         .frame(width: 52, height: 52).clipShape(RoundedRectangle(cornerRadius: 10))
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(save.video.rowTitle).font(.archivo(15, .bold)).lineLimit(2)
-                        Text(sourceLine).font(.archivo(12)).foregroundStyle(Color.stashOnAccent.opacity(0.85))
+                        Text(save.video.rowTitle).font(.archivo(17, .semibold)).lineLimit(2)
+                        Text(sourceLine).font(.archivo(14))
                     }.multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
                 }.contentShape(Rectangle())
@@ -330,9 +332,9 @@ private struct HaulSaveCard: View {
             }
             .accessibilityLabel("More options for \(save.video.rowTitle)")
         }
-        .foregroundStyle(Color.stashOnAccent)
+        .foregroundStyle(Color.stashInk)
         .padding(.leading, 12).padding(.trailing, 2).padding(.vertical, 12)
-        .background(Color.stashHaul)
+        .background(Color.stashHaul.wash)
     }
 
     private var sourceLine: String {
@@ -357,15 +359,15 @@ private struct HaulProductRow: View {
                     .frame(width: typeSize.isAccessibilitySize ? 60 : 78, height: typeSize.isAccessibilitySize ? 60 : 78)
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(item.pick.name).font(.archivo(16, .bold))
+                    Text(item.pick.name).font(.archivo(17, .semibold))
                         .lineLimit(typeSize.isAccessibilitySize ? nil : 2).foregroundStyle(Color.stashInk)
                     if showCreator && !item.video.author.isEmpty {
-                        Text("@\(item.video.author)").font(.archivo(13)).foregroundStyle(Color.stashInk.opacity(0.7))
+                        Text("@\(item.video.author)").font(.archivo(14)).foregroundStyle(Color.stashMuted)
                     } else if !item.pick.kind.isEmpty {
-                        Text(item.pick.kind.capitalized).font(.archivo(13)).foregroundStyle(Color.stashInk.opacity(0.7))
+                        Text(item.pick.kind.capitalized).font(.archivo(14)).foregroundStyle(Color.stashMuted)
                     }
                     if !item.pick.price.isEmpty {
-                        Text("Mentioned: \(item.pick.price)").font(.archivo(12)).foregroundStyle(Color.stashInk.opacity(0.7))
+                        Text("Mentioned: \(item.pick.price)").font(.archivo(14)).foregroundStyle(Color.stashMuted)
                     }
                     if let state = item.video.haulState(for: item.pick) {
                         Label(state == .want ? "Want" : "Bought", systemImage: state == .want ? "bookmark.fill" : "checkmark.circle.fill")

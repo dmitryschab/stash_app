@@ -183,7 +183,8 @@ struct ImportView: View {
                 .accessibilityLabel("Settings")
             }
             Text("Import")
-                .font(.archivo(40, .heavy))
+                .font(.archivo(40, .light))
+                .accessibilityAddTraits(.isHeader)
                 // One word, one line: at the largest text sizes the title shrinks to fit before it breaks.
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
@@ -201,11 +202,11 @@ struct ImportView: View {
     private var syncCard: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(heroTitleLine)
-                .font(.archivo(23, .heavy))
+                .font(.archivo(24, .heavy))
                 .foregroundStyle(Color.stashOnAccent)
             Text(subtitleLine)
-                .font(.archivo(13, .semibold))
-                .foregroundStyle(Color.stashOnAccent.opacity(0.8))
+                .font(.archivo(14))
+                .foregroundStyle(Color.stashOnAccent)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 4)
             if let quota = session.quota { budgetBadge(quota).padding(.top, 10) }
@@ -221,7 +222,7 @@ struct ImportView: View {
                 .padding(.top, 14)
             }
             if heroState == .syncing, controller.isShapingLibrary, !controller.mapShares.isEmpty {
-                MapBar(shares: controller.mapShares, ink: .stashOnAccent.opacity(0.8))
+                MapBar(shares: controller.mapShares, ink: .stashOnAccent)
                     .padding(.top, 12)
             }
         }
@@ -248,14 +249,14 @@ struct ImportView: View {
         if quota.remaining == 0 {
             HStack(spacing: 6) {
                 Image(systemName: "hourglass").font(.system(size: 10, weight: .bold))
-                Micro(text: text, size: 11, color: Self.spentBadgeInk)
+                Micro(text: text, size: 11, color: Self.spentBadgeInk, weight: .semibold)
             }
             .foregroundStyle(Self.spentBadgeInk)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
             .background(Capsule().fill(Self.spentBadgeFill))
         } else {
-            Micro(text: text, size: 11, color: .stashOnAccent.opacity(0.7))
+            Micro(text: text, size: 11, color: .stashOnAccent, weight: .semibold)
         }
     }
 
@@ -438,7 +439,7 @@ struct ImportView: View {
     /// OpenRouter) gets the caption and hashtags for the first sort.
     private var cloudDisclosure: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Micro(text: "Processed in the cloud", size: 12)
+            Micro(text: "Processed in the cloud", size: 14, color: .stashInk, weight: .semibold)
             Text("Stash servers download each video you submit. Its audio goes to Groq, Inc. "
                  + "(United States) for speech-to-text; the caption, transcript and on-screen "
                  + "text go to AWS Bedrock (Frankfurt) to write the summary and pick the "
@@ -447,11 +448,11 @@ struct ImportView: View {
                  + "sort while that runs, and a photo post's images go to OpenRouter to be read. "
                  + "The downloaded video is deleted straight after, and nothing is used to train "
                  + "models.")
-                .font(.archivo(13, .semibold))
-                .foregroundStyle(Color.stashInk.opacity(0.65))
+                .font(.archivo(13))
+                .foregroundStyle(Color.stashMuted)
                 .fixedSize(horizontal: false, vertical: true)
             Link(destination: StashLegal.privacy) {
-                Micro(text: "Read the privacy policy", size: 12, color: .stashInk)
+                Micro(text: "Read the privacy policy", size: 12, color: .stashInk, weight: .semibold)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -468,8 +469,8 @@ struct ImportView: View {
             .disabled(controller.isImporting)
             .opacity(controller.isImporting ? 0.5 : 1)
             Text("TikTok or Instagram: zip, folder or JSON. Stash unpacks it.")
-                .font(.archivo(12, .semibold))
-                .foregroundStyle(Color.stashInk.opacity(0.62))
+                .font(.archivo(12))
+                .foregroundStyle(Color.stashMuted)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
         }
@@ -527,18 +528,18 @@ struct ImportView: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
-                        .font(.archivo(15, .heavy))
+                        .font(.archivo(15, .semibold))
                         .foregroundStyle(Color.stashInk)
                     Text(subtitle)
-                        .font(.archivo(12, .semibold))
-                        .foregroundStyle(Color.stashInk.opacity(0.62))
+                        .font(.archivo(12))
+                        .foregroundStyle(Color.stashMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if pushes {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(Color.stashInk.opacity(0.62))
+                        .foregroundStyle(Color.stashMuted)
                 }
             }
             .padding(.horizontal, 16)
@@ -605,14 +606,14 @@ struct ImportView: View {
                 HStack(spacing: 8) {
                     Image(systemName: controller.boxStatus.symbol)
                         .font(.system(size: 12, weight: .bold))
-                    Micro(text: controller.boxStatus.label, size: 12, color: controller.boxStatus.color)
+                    Micro(text: controller.boxStatus.label, size: 12, color: controller.boxStatus.color, weight: .semibold)
                 }
                 .foregroundStyle(controller.boxStatus.color)
             }
             Button {
                 Task { await controller.pingBox() }
             } label: {
-                Micro(text: "Check again", size: 12, color: .stashInk)
+                Micro(text: "Check again", size: 12, color: .stashInk, weight: .semibold)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
                     .background(Capsule().strokeBorder(Color.stashInk, lineWidth: 1.5))
@@ -626,18 +627,18 @@ struct ImportView: View {
 
     private var librarySection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Micro(text: "Library", size: 12)
+            StashHeading(text: "Library")
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
                 ForEach(librarySegments, id: \.self) { category in
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(count(category))")
-                            .font(.archivo(26, .heavy))
-                            .foregroundStyle(category.color.onJewel)
-                        Micro(text: category.displayName, size: 12, color: category.color.onJewel)
+                            .font(.archivo(26, .light))
+                            .foregroundStyle(Color.stashInk)
+                        Micro(text: category.displayName, size: 13, color: .stashInk)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(14)
-                    .background(category.color, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(category.color.wash, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
             }
             let flagged = videos.filter { $0.needsLook && !$0.isArchived }.count
@@ -646,12 +647,12 @@ struct ImportView: View {
                     HStack(spacing: 8) {
                         Image(systemName: "exclamationmark.triangle")
                             .font(.system(size: 12, weight: .bold))
-                        Micro(text: "Needs a look", size: 12, color: Color.categoryOther.asType)
+                        Micro(text: "Needs a look", size: 12, color: Color.categoryOther.asType, weight: .semibold)
                     }
                     .foregroundStyle(Color.categoryOther.asType)
                     Spacer()
                     Text("\(flagged)")
-                        .font(.archivo(15, .heavy))
+                        .font(.archivo(15, .semibold))
                         .foregroundStyle(Color.stashInk)
                         .monospacedDigit()
                 }
@@ -731,7 +732,7 @@ struct SettingsView: View {
                         Section("Account") {
                             Text("You are looking at a sample library. Sign in to import your own saves.")
                                 .font(.archivo(13))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.stashMuted)
                             Button("Sign in") { session.signOut() }
                         }
                     } else {
@@ -756,7 +757,7 @@ struct SettingsView: View {
                     Section {
                         Text("Analysis and transcription run on the Stash cloud by default. Point the base URL at your own model box for local development; models are pinned server-side either way.")
                             .font(.archivo(13))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.stashMuted)
                     }
                     #endif
                     // Every action here needs a real TikTok video id, and the seeded demo library's
@@ -766,7 +767,7 @@ struct SettingsView: View {
                         Section("Library") {
                             Text("This is a demo library, so the analysis actions are off. Import your own TikTok export to enable them.")
                                 .font(.archivo(13))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.stashMuted)
                         }
                     } else {
                     Section("Library") {
@@ -785,7 +786,7 @@ struct SettingsView: View {
                         .disabled(controller.isImporting)
                         Text("Re-runs classification on every saved video against the current categories, using text already fetched, with no re-download. Costs a few cents and can take several minutes.")
                             .font(.archivo(13))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.stashMuted)
 
                         Button {
                             controller.backfillTranscripts()
@@ -795,7 +796,7 @@ struct SettingsView: View {
                         .disabled(controller.isImporting || missingTranscripts == 0)
                         Text("Most saves were never transcribed, so their summaries come from the caption alone. This fetches the audio transcript and re-analyzes each one with it. It spends one unit of your budget per video, and transcription is rate-limited hourly, so run it again until the count reaches zero.")
                             .font(.archivo(13))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.stashMuted)
 
                         Button {
                             controller.backfillVisualText()
@@ -805,7 +806,7 @@ struct SettingsView: View {
                         .disabled(controller.isImporting || missingVisualText == 0)
                         Text("Reads the words burned into each video's frames, often the real content on TikTok, and re-analyzes with them. Reading is done on your device, but each video has to be fetched through Stash first, so this spends one unit of your budget per video.")
                             .font(.archivo(13))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.stashMuted)
                     }
                     }
                     legalSection
@@ -814,7 +815,7 @@ struct SettingsView: View {
                         Toggle("Force on-device import", isOn: $forceLocalImport)
                         Text("Cloud import is the default: the box processes the whole library in the background. Enable this to run the on-device pipeline instead (local-box development).")
                             .font(.archivo(13))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.stashMuted)
                     }
                     #endif
                 }
@@ -828,7 +829,7 @@ struct SettingsView: View {
             .onDisappear { controller.screenDidDisappear() }
             // The bar draws its title and button in the system face unless handed the text.
             .toolbar {
-                ToolbarItem(placement: .principal) { Text("Settings").font(.archivo(17, .bold)) }
+                ToolbarItem(placement: .principal) { Text("Settings").font(.archivo(17, .semibold)) }
                 ToolbarItem(placement: .confirmationAction) {
                     Button { dismiss() } label: { Text("Done").font(.archivo(16, .semibold)) }
                 }
@@ -881,12 +882,12 @@ struct SettingsView: View {
         Section("Subscription") {
             Button { showPaywall = true } label: {
                 LabeledContent("Stash Pro") {
-                    Text(subscriptionStatus).foregroundStyle(.secondary)
+                    Text(subscriptionStatus).foregroundStyle(Color.stashMuted)
                 }
             }
             Text("Opens the Stash Pro page, where you can subscribe, see the price and renewal terms, or restore a purchase.")
                 .font(.archivo(13))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.stashMuted)
         }
     }
 
@@ -917,16 +918,16 @@ struct SettingsView: View {
                         Image(systemName: tab.symbol)
                             .font(.system(size: 14, weight: .semibold))
                             .frame(width: 22)
-                            .foregroundStyle(isOn ? Color.accentColor : .secondary)
+                            .foregroundStyle(isOn ? Color.accentColor : .stashMuted)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(tab.label)
                             Text(pinned ? "Always on: Import and Settings live here" : tab.blurb)
                                 .font(.archivo(13))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.stashMuted)
                         }
                         Spacer()
                         Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(isOn ? Color.accentColor : .secondary)
+                            .foregroundStyle(isOn ? Color.accentColor : .stashMuted)
                     }
                 }
                 // Pinned can never come off; the rest can always come off, and can only go on
@@ -940,7 +941,7 @@ struct SettingsView: View {
                 .disabled(slots == TabSlots.fallback)
             Text("Up to \(TabSlots.maximum) sections fit on the bar. Whatever you leave off keeps its saves; anything with its own shelf goes back to Library.")
                 .font(.archivo(13))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.stashMuted)
         }
     }
 
@@ -951,7 +952,7 @@ struct SettingsView: View {
             LabeledContent("Signed in as") {
                 Text(session.userID ?? "—")
                     .font(.footnote.monospaced())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.stashMuted)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
@@ -967,7 +968,7 @@ struct SettingsView: View {
             }
             Text("Writes one JSON file with everything Stash holds about you: your imports, results and budget from the server, plus every save on this iPhone with its transcript and on-screen text.")
                 .font(.archivo(13))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.stashMuted)
             Button("Sign out") { session.signOut() }
             Button(role: .destructive) { confirmDelete = true } label: {
                 // The role's system red reads 3.3:1 on the cream row; the app's brick red, 4.8:1.
@@ -988,7 +989,7 @@ struct SettingsView: View {
             Link("Privacy policy", destination: StashLegal.privacy)
             Text("The privacy policy names everything Stash holds and the providers that process it: Groq for speech-to-text, OpenRouter and Cloudflare for the first sort and photo posts, AWS for hosting and analysis.")
                 .font(.archivo(13))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.stashMuted)
         }
     }
 
@@ -1006,7 +1007,7 @@ struct SettingsView: View {
                  ? "The free trial is spent first, then the initial budget. Importing a video, fetching its transcript and reading its on-screen text each cost one unit."
                  : "The initial budget is spent first. Importing a video, fetching its transcript and reading its on-screen text each cost one unit.")
                 .font(.archivo(13))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.stashMuted)
         }
     }
 
@@ -1162,7 +1163,7 @@ struct ArchiveView: View {
                                 Text(video.rowTitle).lineLimit(1)
                                 Text(video.unavailable ? "Unavailable on TikTok" : "Couldn't classify")
                                     .font(.archivo(13))
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(Color.stashMuted)
                             }
                         }
                     }
@@ -1173,7 +1174,7 @@ struct ArchiveView: View {
         .stashForm()
         .navigationTitle("Archive")
         .toolbar {
-            ToolbarItem(placement: .principal) { Text("Archive").font(.archivo(17, .bold)) }
+            ToolbarItem(placement: .principal) { Text("Archive").font(.archivo(17, .semibold)) }
         }
         .navigationBarTitleDisplayMode(.inline)
     }

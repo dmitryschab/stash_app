@@ -34,8 +34,7 @@ struct WatchSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if !compact {
-                Micro(text: "Watch", size: 13, color: tint.asType)
-                    .padding(.top, 20)
+                StashHeading(text: "Watch")
             }
 
             if playing {
@@ -76,11 +75,11 @@ struct WatchSection: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Watch the clip")
-                        .font(.archivo(14, .bold))
+                        .font(.archivo(14, .semibold))
                         .foregroundStyle(Color.stashInk)
                     Text((video.author.isEmpty ? platform : "@\(video.author)") + " · plays here")
                         .font(.archivo(12))
-                        .foregroundStyle(Color.stashInk.opacity(0.62))
+                        .foregroundStyle(Color.stashMuted)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)
@@ -130,7 +129,7 @@ struct WatchSection: View {
             )
             VStack(alignment: .leading, spacing: 0) {
                 Micro(text: video.author.isEmpty ? platform : "@\(video.author)",
-                      size: 9, color: cream.opacity(0.85))
+                      size: 9, color: cream, weight: .semibold)
                 Spacer(minLength: 0)
                 if let line = firstLine {
                     Text("“\(line)”")
@@ -197,7 +196,7 @@ struct WatchSection: View {
                 .font(.system(size: 26, weight: .semibold))
                 .foregroundStyle(Color.stashInk.opacity(0.3))
             Micro(text: "Sample video · no playback", size: 12,
-                  color: .stashInk.opacity(0.62))
+                  color: .stashMuted)
         }
         .frame(maxWidth: .infinity)
         .frame(height: 200)

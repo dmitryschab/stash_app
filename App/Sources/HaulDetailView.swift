@@ -112,7 +112,7 @@ struct HaulDetailView: View {
                 .padding(.top, 14)
             Text(artworkSource)
                 .font(.archivo(11))
-                .foregroundStyle(Color.stashInk.opacity(0.62))
+                .foregroundStyle(Color.stashMuted)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 6)
             Text(pick.name)
@@ -124,7 +124,7 @@ struct HaulDetailView: View {
             if !pick.kind.isEmpty {
                 Text(pick.kind.sentenceCased)
                     .font(.archivo(16))
-                    .foregroundStyle(Color.stashInk.opacity(0.7))
+                    .foregroundStyle(Color.stashMuted)
                     .padding(.top, 4)
             }
         }
@@ -247,14 +247,14 @@ struct HaulDetailView: View {
             .padding(.top, 6)
             Text("Checking stores in \(countryName)…")
                 .font(.archivo(12))
-                .foregroundStyle(Color.stashInk.opacity(0.62))
+                .foregroundStyle(Color.stashMuted)
                 .padding(.top, 8)
             mentionedPrice
         case .offers(let offers, let checkedAt) where !offers.isEmpty:
             offerCard(offers)
             Text(priceNote(checkedAt: checkedAt))
                 .font(.archivo(11))
-                .foregroundStyle(Color.stashInk.opacity(0.62))
+                .foregroundStyle(Color.stashMuted)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 8)
             refreshStatus
@@ -264,7 +264,7 @@ struct HaulDetailView: View {
                         Text(primary.label)
                         Image(systemName: "arrow.up.right")
                     }
-                    .font(.archivo(17, .heavy))
+                    .font(.archivo(17, .semibold))
                     .multilineTextAlignment(.center)
                     .foregroundStyle(Color.stashOnInk)
                     .padding(.horizontal, 20)
@@ -281,7 +281,7 @@ struct HaulDetailView: View {
                  message: "Try the store searches below or choose another country.")
             Text(priceNote(checkedAt: checkedAt))
                 .font(.archivo(11))
-                .foregroundStyle(Color.stashInk.opacity(0.62))
+                .foregroundStyle(Color.stashMuted)
                 .padding(.top, 8)
             retryButton
         case .unavailable:
@@ -294,7 +294,7 @@ struct HaulDetailView: View {
 
     private var offerHeading: some View {
         Text("Where to buy")
-            .font(.archivo(20, .heavy))
+            .font(.archivo(24, .light))
             .foregroundStyle(Color.stashInk)
             .accessibilityAddTraits(.isHeader)
     }
@@ -304,7 +304,7 @@ struct HaulDetailView: View {
             if !pick.price.isEmpty {
                 Text("Mentioned in video: \(pick.price)")
                     .font(.archivo(12))
-                    .foregroundStyle(Color.stashInk.opacity(0.62))
+                    .foregroundStyle(Color.stashMuted)
                     .padding(.top, 8)
             }
         }
@@ -320,12 +320,12 @@ struct HaulDetailView: View {
         if isRefreshing {
             Text("Refreshing prices…")
                 .font(.archivo(11))
-                .foregroundStyle(Color.stashInk.opacity(0.62))
+                .foregroundStyle(Color.stashMuted)
                 .padding(.top, 4)
         } else if offerStore.refreshFailed(name: pick.name, country: country) {
             Text("Couldn’t refresh prices. The last offers are still available.")
                 .font(.archivo(12))
-                .foregroundStyle(Color.stashInk.opacity(0.7))
+                .foregroundStyle(Color.stashMuted)
                 .padding(.top, 8)
             retryButton
         }
@@ -397,7 +397,7 @@ struct HaulDetailView: View {
 
     private func merchantMark(_ offer: HaulOffer) -> some View {
         Text(String(offer.merchant.prefix(1)).uppercased())
-            .font(.archivo(19, .heavy))
+            .font(.archivo(17, .semibold))
             .foregroundStyle(Color.stashInk)
             .frame(width: 34, height: 38)
             .background(Color.stashSurface, in: RoundedRectangle(cornerRadius: 10))
@@ -407,11 +407,11 @@ struct HaulDetailView: View {
     private func merchantName(_ offer: HaulOffer) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(offer.merchant)
-                .font(.archivo(14, .bold))
+                .font(.archivo(14, .semibold))
                 .foregroundStyle(Color.stashInk)
             Text(shopLine(offer))
                 .font(.archivo(11))
-                .foregroundStyle(Color.stashInk.opacity(0.62))
+                .foregroundStyle(Color.stashMuted)
         }
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -419,7 +419,7 @@ struct HaulDetailView: View {
     private func offerPrice(_ offer: HaulOffer) -> some View {
         HStack(spacing: 12) {
             Text(offer.price)
-                .font(.archivo(16, .bold))
+                .font(.archivo(16, .semibold))
             Image(systemName: "arrow.up.right.square")
                 .font(.system(size: 16, weight: .medium))
         }
@@ -434,11 +434,11 @@ struct HaulDetailView: View {
     private func miss(title: String, message: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
-                .font(.archivo(15, .bold))
+                .font(.archivo(15, .semibold))
                 .foregroundStyle(Color.stashInk)
             Text(message)
                 .font(.archivo(13))
-                .foregroundStyle(Color.stashInk.opacity(0.65))
+                .foregroundStyle(Color.stashMuted)
                 .lineSpacing(3)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -489,10 +489,10 @@ struct HaulDetailView: View {
                 Thumbnail(url: video.thumbnailURL, category: video.category, size: 48)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(video.author.isEmpty ? "From your saved video" : "From @\(video.author)")
-                        .font(.archivo(12, .bold))
+                        .font(.archivo(12, .semibold))
                     Text(video.rowTitle)
                         .font(.archivo(11))
-                        .foregroundStyle(Color.stashInk.opacity(0.65))
+                        .foregroundStyle(Color.stashMuted)
                         .lineLimit(2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

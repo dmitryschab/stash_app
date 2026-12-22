@@ -23,7 +23,7 @@ struct ConnectFlowView: View {
                 Spacer()
                 if step != .success {
                     Button { dismiss() } label: {
-                        Micro(text: "Cancel", size: 13, color: .stashInk.opacity(0.62))
+                        Micro(text: "Cancel", size: 13, color: .stashMuted, weight: .semibold)
                     }
                     .buttonStyle(.stashPress)
                 }
@@ -64,7 +64,7 @@ struct ConnectFlowView: View {
                 .padding(.top, 20)
             Text("Stash organizes the videos you save on TikTok into a searchable library, automatically.")
                 .font(.archivo(14))
-                .foregroundStyle(Color.stashInk.opacity(0.62))
+                .foregroundStyle(Color.stashMuted)
                 .multilineTextAlignment(.center)
                 .lineSpacing(4)
                 .frame(maxWidth: 280)
@@ -152,7 +152,7 @@ struct ConnectFlowView: View {
                 .padding(.top, 22)
             Text("1,868 favourites imported")
                 .font(.archivo(14, .semibold))
-                .foregroundStyle(Color.stashInk.opacity(0.62))
+                .foregroundStyle(Color.stashMuted)
                 .padding(.top, 6)
             InfoChip(text: "New saves sync automatically", systemImage: "arrow.triangle.2.circlepath", tint: .categoryCoding)
                 .padding(.top, 18)
@@ -202,12 +202,12 @@ private struct AccessRow: View {
             .frame(width: 28, height: 28)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(.archivo(17, .heavy))
-                    .foregroundStyle(granted ? Color.stashInk : Color.stashInk.opacity(0.62))
+                    .font(.archivo(17, .semibold))
+                    .foregroundStyle(granted ? Color.stashInk : Color.stashMuted)
                 if let detail {
                     Text(detail)
                         .font(.archivo(14))
-                        .foregroundStyle(Color.stashInk.opacity(0.62))
+                        .foregroundStyle(Color.stashMuted)
                         .lineSpacing(2)
                 }
             }
@@ -227,12 +227,12 @@ private struct PreviewRow: View {
             Thumbnail(url: nil, category: category, size: 44)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.archivo(16, .bold))
+                    .font(.archivo(16, .semibold))
                     .foregroundStyle(Color.stashInk)
                     .lineLimit(1)
                 Text(subtitle)
                     .font(.archivo(13))
-                    .foregroundStyle(Color.stashInk.opacity(0.62))
+                    .foregroundStyle(Color.stashMuted)
                     .lineLimit(1)
             }
             Spacer(minLength: 0)

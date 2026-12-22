@@ -75,7 +75,7 @@ struct CookView: View {
             ScrollViewReader { proxy in
                 StashScrollView(tab: .cook) {
                     VStack(alignment: .leading, spacing: 0) {
-                        StashHeader(title: "Cook", trailing: trailing)
+                        StashHeader(title: "Cook", trailing: trailing, loud: true)
                             .padding(.top, 8)
                         if !topics.isEmpty {
                             chips.padding(.top, 8)
@@ -121,9 +121,7 @@ struct CookView: View {
     private var wall: some View {
         LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(runs) { run in
-                Micro(text: run.title, size: 12, color: .stashInk.opacity(0.62))
-                    .padding(.top, 14)
-                    .padding(.bottom, 8)
+                StashHeading(text: run.title).padding(.bottom, 6)
                     .id(run.id)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: 3), spacing: 12) {
                     ForEach(run.items, id: \.videoID) { video in
@@ -193,24 +191,23 @@ struct TopicChip: View {
                     .font(.system(size: 9, weight: .black))
                     .foregroundStyle(foreground)
             }
-            Micro(text: label, size: 11, color: foreground)
+            Micro(text: label, size: 14, color: foreground, weight: isOn ? .semibold : .regular)
             if let count {
-                // Quieter than the label, but an unselected chip sits on the cream page, where
-                // 9.5 pt has an ink floor of 0.62 — 0.4 of an already dimmed ink was 0.26.
-                Micro(text: "\(count)", size: 11,
-                      color: isOn ? foreground.opacity(0.6) : .stashInk.opacity(0.62))
+                // Quieter than the label on the ink capsule; on the page both are the second ink.
+                Micro(text: "\(count)", size: 14,
+                      color: isOn ? foreground.opacity(0.7) : .stashMuted)
             }
         }
-        .padding(.horizontal, 12)
-        .frame(height: 30)
+        .padding(.horizontal, 13)
+        .frame(minHeight: 32)
         .background {
             if isOn {
                 Capsule().fill(Color.stashInk)
             } else {
-                Capsule().strokeBorder(Color.stashInk.opacity(0.28), lineWidth: 1.2)
+                Capsule().strokeBorder(Color.stashInk.opacity(0.5), lineWidth: 1)
             }
         }
-        .padding(.vertical, 8)          // pads the target, not the pill
+        .padding(.vertical, 6)          // pads the target, not the pill
         .contentShape(Rectangle())
         .onTapGesture(perform: action)
         .accessibilityElement(children: .combine)
@@ -218,7 +215,7 @@ struct TopicChip: View {
         .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : [.isButton])
     }
 
-    private var foreground: Color { isOn ? .stashOnInk : .stashInk.opacity(0.65) }
+    private var foreground: Color { isOn ? .stashOnInk : .stashMuted }
 }
 
 /// The full topic list behind the row's "more" chip: every topic, most-used first, with a
@@ -252,8 +249,8 @@ struct TopicPicker: View {
             field.padding(.horizontal, 20).padding(.top, 14)
             if shown.isEmpty {
                 Text("No topic matched.")
-                    .font(.archivo(14, .semibold))
-                    .foregroundStyle(Color.stashInk.opacity(0.62))
+                    .font(.archivo(14))
+                    .foregroundStyle(Color.stashMuted)
                     .padding(.horizontal, 20)
                     .padding(.top, 28)
                 Spacer()
@@ -311,8 +308,8 @@ struct TopicPicker: View {
                 }
                 if trimmed.isEmpty, hiddenCount > 0 {
                     Text("\(hiddenCount) more topics sit on one save each. Search to find them.")
-                        .font(.archivo(12, .medium))
-                        .foregroundStyle(Color.stashInk.opacity(0.62))
+                        .font(.archivo(12))
+                        .foregroundStyle(Color.stashMuted)
                         .padding(.vertical, 18)
                 }
             }
@@ -333,7 +330,7 @@ struct TopicPicker: View {
                     .foregroundStyle(Color.stashInk)
                 Spacer()
                 if let count {
-                    Micro(text: "\(count)", size: 12, color: .stashInk.opacity(0.62))
+                    Micro(text: "\(count)", size: 12, color: .stashMuted, weight: .semibold)
                 }
                 Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 15, weight: .semibold))
@@ -401,7 +398,7 @@ struct RecipeDetailView: View {
                         .padding(.top, 16)
                     Text(byline)
                         .font(.archivo(12, .semibold))
-                        .foregroundStyle(Color.stashInk.opacity(0.62))
+                        .foregroundStyle(Color.stashMuted)
                         .padding(.top, 6)
                     // Read straight out of the log rather than held in state: finishing Cook
                     // Mode flips `isCooking`, which re-runs this body with the stamp in place.
@@ -410,7 +407,7 @@ struct RecipeDetailView: View {
                     if let cookedAt = CookedLog.date(for: video.videoID) {
                         let when = Calendar.current.isDateInToday(cookedAt)
                             ? "today" : cookedAt.formatted(.relative(presentation: .named))
-                        Micro(text: "Cooked \(when)", size: 12, color: .categoryRecipe)
+                        Micro(text: "Cooked \(when)", size: 12, color: .categoryRecipe, weight: .semibold)
                             .padding(.top, 8)
                     }
                     if let recipe = video.recipe {
@@ -461,7 +458,7 @@ struct RecipeDetailView: View {
                 HStack {
                     StashBackButton(tint: cream)
                     Spacer()
-                    Micro(text: "Recipe", size: 12, color: cream)
+                    Micro(text: "Recipe", size: 12, color: cream, weight: .semibold)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
                         .background(Color.categoryRecipe, in: Capsule())
@@ -470,7 +467,7 @@ struct RecipeDetailView: View {
                 Spacer()
                 HStack(spacing: 8) {
                     ForEach(video.topics.prefix(3), id: \.self) { topic in
-                        Micro(text: topic, size: 11, color: cream)
+                        Micro(text: topic, size: 11, color: cream, weight: .semibold)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
                             .background(Capsule().strokeBorder(cream.opacity(0.6), lineWidth: 1.2))
@@ -489,7 +486,7 @@ struct RecipeDetailView: View {
     @ViewBuilder
     private func ingredientsSection(_ ingredients: [String]) -> some View {
         if !ingredients.isEmpty {
-            Micro(text: "Ingredients · \(ingredients.count)", size: 12, color: .categoryRecipe)
+            Micro(text: "Ingredients · \(ingredients.count)", size: 12, color: .categoryRecipe, weight: .semibold)
                 .padding(.top, 18)
             VStack(spacing: 0) {
                 ForEach(ingredients, id: \.self) { ingredient in
@@ -513,7 +510,7 @@ struct RecipeDetailView: View {
     @ViewBuilder
     private func methodSection(_ steps: [String]) -> some View {
         if !steps.isEmpty {
-            Micro(text: "Method · Summarized from the video", size: 12, color: .categoryRecipe)
+            Micro(text: "Method · Summarized from the video", size: 12, color: .categoryRecipe, weight: .semibold)
                 .padding(.top, 16)
             VStack(spacing: 0) {
                 ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
@@ -524,7 +521,7 @@ struct RecipeDetailView: View {
                             // 26pt fits two digits — recipes routinely run past step 9.
                             .frame(width: 26, alignment: .leading)
                         Text(step)
-                            .font(.archivo(14))
+                            .font(.archivo(14, .medium))
                             .foregroundStyle(Color.stashInk)
                             .lineSpacing(3)
                         Spacer(minLength: 0)
@@ -574,6 +571,8 @@ struct CookModeView: View {
     @State private var finished = false
 
     private let cream = Color.stashCream
+    /// The light brick in both themes: cream reads 4.9:1 on it and 3.6:1 on the dark one.
+    private let brick = Color(hex: 0xC13926)
 
     private var currentStep: String { steps.indices.contains(step) ? steps[step] : "" }
 
@@ -581,7 +580,7 @@ struct CookModeView: View {
         Group {
             if finished { finishedFrame } else { stepFrame }
         }
-        .background(Color.categoryRecipe.ignoresSafeArea())
+        .background(brick.ignoresSafeArea())
         .sensoryFeedback(.success, trigger: finished)
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
@@ -602,10 +601,10 @@ struct CookModeView: View {
                 .buttonStyle(.stashPress)
                 .accessibilityLabel("Close")
                 Spacer()
-                Micro(text: title, size: 12, color: cream.opacity(0.75))
+                Micro(text: title, size: 12, color: cream, weight: .semibold)
                     .lineLimit(1)
                 Spacer()
-                Micro(text: "\(step + 1) / \(steps.count)", size: 12, color: cream.opacity(0.75))
+                Micro(text: "\(step + 1) / \(steps.count)", size: 12, color: cream, weight: .semibold)
             }
             HStack(spacing: 6) {
                 ForEach(steps.indices, id: \.self) { index in
@@ -622,7 +621,7 @@ struct CookModeView: View {
                         .font(.archivo(84, .black))
                         .foregroundStyle(cream.opacity(0.35))
                     Text(currentStep)
-                        .font(.archivo(30, .black))
+                        .font(.archivo(30, .black, relativeTo: .body))
                         .foregroundStyle(cream)
                         .lineSpacing(6)
                     forThisStep
@@ -649,14 +648,14 @@ struct CookModeView: View {
                 } label: {
                     Text(step + 1 < steps.count ? "Next step" : "Done")
                         .font(.archivo(17, .heavy))
-                        .foregroundStyle(Color.categoryRecipe)
+                        .foregroundStyle(brick)
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)
                         .background(cream, in: Capsule())
                 }
                 .buttonStyle(.stashPress)
             }
-            Micro(text: "Screen stays awake", size: 11, color: cream.opacity(0.55))
+            Micro(text: "Screen stays awake", size: 11, color: cream, weight: .semibold)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 14)
         }
@@ -672,7 +671,7 @@ struct CookModeView: View {
     private var ingredientsButton: some View {
         if !ingredients.isEmpty {
             Button { showingIngredients = true } label: {
-                Micro(text: "Ingredients · \(ingredients.count)", size: 12, color: cream)
+                Micro(text: "Ingredients · \(ingredients.count)", size: 12, color: cream, weight: .semibold)
                     .padding(.horizontal, 18)
                     .frame(height: 44)
                     .background(Capsule().strokeBorder(cream, lineWidth: 1.5))
@@ -691,13 +690,13 @@ struct CookModeView: View {
         let used = CookMatcher.ingredients(in: currentStep, from: ingredients)
         if !used.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Micro(text: "For this step", size: 11, color: cream.opacity(0.7))
+                Micro(text: "For this step", size: 11, color: cream, weight: .semibold)
                 ForEach(used, id: \.self) { ingredient in
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Rectangle().fill(cream.opacity(0.75)).frame(width: 6, height: 6)
                         Text(ingredient)
                             .font(.archivo(15, .semibold))
-                            .foregroundStyle(cream.opacity(0.9))
+                            .foregroundStyle(cream)
                         Spacer(minLength: 0)
                     }
                 }
@@ -713,7 +712,7 @@ struct CookModeView: View {
                     .font(.archivo(26, .heavy))
                     .foregroundStyle(cream)
                 Micro(text: "\(ingredients.count) in this recipe", size: 12,
-                      color: cream.opacity(0.75))
+                      color: cream, weight: .semibold)
                     .padding(.top, 6)
                 ForEach(ingredients, id: \.self) { ingredient in
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -731,7 +730,7 @@ struct CookModeView: View {
             .padding(.horizontal, 24)
             .padding(.vertical, 22)
         }
-        .background(Color.categoryRecipe.ignoresSafeArea())
+        .background(brick.ignoresSafeArea())
         .presentationDetents([.medium])
     }
 
@@ -749,7 +748,7 @@ struct CookModeView: View {
             Spacer()
             Image(systemName: "checkmark")
                 .font(.system(size: 32, weight: .black))
-                .foregroundStyle(Color.categoryRecipe)
+                .foregroundStyle(brick)
                 .frame(width: 84, height: 84)
                 .background(Circle().fill(cream))
             Text("Cooked.")
@@ -758,15 +757,15 @@ struct CookModeView: View {
                 .padding(.top, 22)
             Text("\(title) · \(steps.count) steps")
                 .font(.archivo(15, .semibold))
-                .foregroundStyle(cream.opacity(0.85))
+                .foregroundStyle(cream)
                 .padding(.top, 6)
-            Micro(text: "Marked as cooked · today", size: 12, color: cream.opacity(0.7))
+            Micro(text: "Marked as cooked · today", size: 12, color: cream, weight: .semibold)
                 .padding(.top, 16)
             Spacer()
             Button { dismiss() } label: {
                 Text("Back to the recipe")
                     .font(.archivo(17, .heavy))
-                    .foregroundStyle(Color.categoryRecipe)
+                    .foregroundStyle(brick)
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
                     .background(cream, in: Capsule())

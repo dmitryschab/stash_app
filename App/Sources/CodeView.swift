@@ -155,7 +155,7 @@ struct CodeView: View {
                 ForEach(rowTags) { tag in
                     // The pinned chip is a section name, so it is written as one.
                     TopicChip(label: tag.name == Self.pinnedTag ? "UI/UX" : tag.name, count: tag.count,
-                              isOn: focus == tag.name) {
+                              unit: "saves", isOn: focus == tag.name) {
                         focus = focus == tag.name ? nil : tag.name
                     }
                 }
@@ -163,7 +163,7 @@ struct CodeView: View {
             }
         }
         .sheet(isPresented: $browsingTags) {
-            TopicPicker(topics: tags, focus: $focus)
+            TopicPicker(topics: tags, focus: $focus, unit: "saves")
         }
     }
 
@@ -175,53 +175,51 @@ struct CodeView: View {
         return VStack(alignment: .leading, spacing: 0) {
             Text(video.rowTitle)
                 .font(.archivo(24, .heavy))
-                .foregroundStyle(Color.stashOnAccent)
+                .foregroundStyle(Color.stashDeepForest)
                 .multilineTextAlignment(.leading)
             // What this card is and when, after the title it describes rather than over it.
             HStack {
                 Micro(text: "Latest save, \(video.bookmarkedAt.formatted(.relative(presentation: .named)))",
-                      size: 12, color: .stashOnAccent.opacity(0.8))
+                      size: 14, color: .stashInk)
                 Spacer()
                 if let shelf = note?.shelfLabel {
-                    Micro(text: shelf.sentenceCased, size: 12, color: .stashOnAccent.opacity(0.8))
+                    Micro(text: shelf.sentenceCased, size: 14, color: .stashInk)
                 }
             }
             .padding(.top, 4)
             if !summary.isEmpty {
                 Text(summary)
-                    .font(.archivo(14, .semibold))
-                    .foregroundStyle(Color.stashOnAccent.opacity(0.8))
+                    .font(.archivo(17))
+                    .foregroundStyle(Color.stashInk)
                     .multilineTextAlignment(.leading)
                     .lineLimit(3)
                     .padding(.top, 4)
             }
             HStack(spacing: 6) {
                 ForEach((note?.techTags ?? []).prefix(2), id: \.self) { tag in
-                    Micro(text: tag, size: 11, color: .stashOnAccent)
+                    Micro(text: tag, size: 14, color: .stashInk)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
-                        .background(Capsule().strokeBorder(Color.stashOnAccent.opacity(0.5), lineWidth: 1.2))
+                        .background(Capsule().strokeBorder(Color.stashInk.opacity(0.5), lineWidth: 1))
                 }
                 Spacer()
                 // The card opens the save's page inside Stash, so it is a chevron.
                 Image(systemName: "chevron.right")
                     .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(Color.stashOnAccent)
+                    .foregroundStyle(Color.stashInk)
                     .frame(width: 32, height: 32)
-                    .background(Circle().strokeBorder(Color.stashOnAccent.opacity(0.6), lineWidth: 1.5))
+                    .background(Circle().strokeBorder(Color.stashInk.opacity(0.5), lineWidth: 1))
             }
             .padding(.top, 16)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .stashArtCard(fill: .categoryCoding, art: video.thumbnailURL)
+        .stashCard(fill: Color.categoryCoding.wash)
     }
 
     private var rows: some View {
         LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(runs) { run in
-                Micro(text: run.title, size: 12, color: .stashInk.opacity(0.62))
-                    .padding(.top, 18)
-                    .padding(.bottom, 4)
+                StashHeading(text: run.title)
                     .id(run.id)
                 ForEach(run.items, id: \.videoID) { video in
                     NavigationLink { VideoDetailView(video: video) } label: { CodeRow(video: video) }
@@ -265,18 +263,18 @@ private struct CodeRow: View {
             Thumbnail(url: video.thumbnailURL, category: .coding, size: 36)
             VStack(alignment: .leading, spacing: 2) {
                 Text(video.rowTitle)
-                    .font(.archivo(15, .bold))
+                    .font(.archivo(17, .semibold))
                     .foregroundStyle(Color.stashInk)
-                    .lineLimit(1)
+                    .lineLimit(2)
                 HStack(spacing: 4) {
                     if let tag {
-                        Micro(text: tag, size: 12, color: .categoryCoding)
+                        Micro(text: tag, size: 14, color: .categoryCoding, weight: .semibold)
                     }
                     let meta = meta(label: note?.shelfLabel, tagged: tag != nil)
                     if !meta.isEmpty {
                         Text(meta)
-                            .font(.archivo(12))
-                            .foregroundStyle(Color.stashInk.opacity(0.62))
+                            .font(.archivo(14))
+                            .foregroundStyle(Color.stashMuted)
                             .lineLimit(1)
                     }
                     if links > 0 { linkMark(links) }
@@ -295,7 +293,7 @@ private struct CodeRow: View {
     private func linkMark(_ links: Int) -> some View {
         HStack(spacing: 4) {
             Image(systemName: "link").font(.system(size: 9, weight: .bold))
-            Text("\(links)").font(.archivo(12))
+            Text("\(links)").font(.archivo(14))
         }
         .foregroundStyle(Color.categoryCoding)
         .accessibilityElement(children: .combine)

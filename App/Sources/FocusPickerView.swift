@@ -23,15 +23,15 @@ struct FocusPickerView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: StashSpacing.group) {
-            Micro(text: "Your library", size: 13, color: .stashInk)
+            Micro(text: "Your library", size: 13, color: .stashInk, weight: .semibold)
                 .padding(.top, 28)
             MapBar(shares: shares)
             Text("What do you want to find fast?")
                 .font(.archivo(28, .heavy))
                 .foregroundStyle(Color.stashInk)
             Text("Pick up to three. Each gets its own tab; everything else stays in Library.")
-                .font(.archivo(14, .semibold))
-                .foregroundStyle(Color.stashInk.opacity(0.65))
+                .font(.archivo(14))
+                .foregroundStyle(Color.stashMuted)
                 .fixedSize(horizontal: false, vertical: true)
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 8) {
                 ForEach(Self.offered(shares), id: \.category) { share in
@@ -43,7 +43,7 @@ struct FocusPickerView: View {
             }
             if refused {
                 Micro(text: "Three keeps every tab labelled; add more in Settings", size: 11,
-                      color: Color.categoryOther.asType)
+                      color: Color.categoryOther.asType, weight: .semibold)
                     .transition(.opacity)
             }
             Spacer(minLength: 0)
@@ -51,7 +51,7 @@ struct FocusPickerView: View {
                 .disabled(picks.isEmpty)
                 .opacity(picks.isEmpty ? 0.5 : 1)
             Button { onDone([]) } label: {
-                Micro(text: "Skip", size: 13, color: .stashInk.opacity(0.62))
+                Micro(text: "Skip", size: 13, color: .stashMuted, weight: .semibold)
                     .frame(maxWidth: .infinity)
                     .minTapTarget()
             }

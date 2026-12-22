@@ -94,10 +94,10 @@ private struct SamplePreviewBar: View {
             HStack(spacing: 8) {
                 Text("Sample library")
                     .font(.archivo(13, .semibold))
-                    .foregroundStyle(Color.stashInk.opacity(0.62))
+                    .foregroundStyle(Color.stashMuted)
                 Spacer(minLength: 8)
                 Text("Sign in to add yours")
-                    .font(.archivo(13, .bold))
+                    .font(.archivo(13, .semibold))
                 Image(systemName: "chevron.right")
                     .font(.system(size: 11, weight: .bold))
             }
@@ -611,7 +611,7 @@ private struct ImportSyncPill: View {
             Button(action: open) {
                 HStack(spacing: 8) {
                     leading
-                    Micro(text: text, size: 11, color: .stashOnInk)
+                    Micro(text: text, size: 11, color: .stashOnInk, weight: .semibold)
                         .lineLimit(1)
                         // "TRANSCRIPTS 959 OF 959" fits with ~7 pt to spare on a 393 pt phone; a
                         // four-digit library would not, so it gives a little before it truncates.
@@ -789,7 +789,7 @@ struct StashTabBar: View {
                     Image(systemName: tab.symbol)
                         .font(.system(size: 17, weight: .semibold))
                     if labelsAlwaysOn {
-                        Micro(text: tab.label, size: 11, color: labelColor(for: tab))
+                        Micro(text: tab.label, size: 11, color: labelColor(for: tab), weight: open ? .semibold : .regular)
                             .lineLimit(1)
                     }
                     Circle()

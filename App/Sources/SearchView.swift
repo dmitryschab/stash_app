@@ -90,7 +90,9 @@ struct SearchOverlay: View {
                     StashHeader(title: "Search", trailing: counted(videos.count, "save"))
                         .padding(.top, 8)
 
-                    Micro(text: "By what's said and shown", size: 12)
+                    Text("By what's said and shown")
+                        .font(.archivo(17))
+                        .foregroundStyle(Color.stashInk)
                         .padding(.top, 14)
 
                     if videos.isEmpty {
@@ -109,8 +111,8 @@ struct SearchOverlay: View {
                             .padding(.top, 14)
                         if isSettled, results.isEmpty {
                             Text("No saves matched.")
-                                .font(.archivo(14, .semibold))
-                                .foregroundStyle(Color.stashInk.opacity(0.62))
+                                .font(.archivo(14))
+                                .foregroundStyle(Color.stashMuted)
                                 .padding(.top, 24)
                         } else {
                             resultRows.padding(.top, 8)
@@ -293,7 +295,7 @@ struct SearchOverlay: View {
         HStack(spacing: 8) {
             ProgressView()
                 .controlSize(.mini)
-                .tint(.stashInk.opacity(0.62))
+                .tint(.stashMuted)
             Micro(text: "Searching…", size: 12)
         }
         .accessibilityElement(children: .ignore)
@@ -308,7 +310,7 @@ struct SearchOverlay: View {
         let topics = SearchSuggestions.topTopics(in: videos, limit: 5)
         return VStack(alignment: .leading, spacing: 10) {
             if !recents.isEmpty {
-                Micro(text: "Recent", size: 12)
+                StashHeading(text: "Recent")
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(recents, id: \.self) { recent in
                         Button { query = recent } label: {
@@ -330,8 +332,7 @@ struct SearchOverlay: View {
                 }
             }
             if !topics.isEmpty {
-                Micro(text: "From your saves", size: 12)
-                    .padding(.top, recents.isEmpty ? 0 : 10)
+                StashHeading(text: "From your saves")
                 FlowChips(chips: topics.map(\.topic), onTap: { query = $0 })
             }
             if recents.isEmpty, topics.isEmpty {
@@ -383,7 +384,7 @@ struct SearchOverlay: View {
             Thumbnail(url: video.thumbnailURL, category: video.category, size: 44)
             VStack(alignment: .leading, spacing: 2) {
                 Text(video.rowTitle)
-                    .font(.archivo(16, .bold))
+                    .font(.archivo(16, .semibold))
                     .foregroundStyle(Color.stashInk)
                     .lineLimit(1)
                 // What the save is about, so it is plain why it is here. A save still waiting
@@ -391,7 +392,7 @@ struct SearchOverlay: View {
                 if let about = video.about, !about.isEmpty {
                     Text(about)
                         .font(.archivo(13))
-                        .foregroundStyle(Color.stashInk.opacity(0.62))
+                        .foregroundStyle(Color.stashMuted)
                         .lineLimit(1)
                 }
             }

@@ -246,7 +246,7 @@ struct FilmsView: View {
             ScrollViewReader { proxy in
                 StashScrollView(tab: .films) {
                     VStack(alignment: .leading, spacing: 0) {
-                        StashHeader(title: "Films", trailing: trailing(films: films, shown: shown, lists: lists, seen: seen))
+                        StashHeader(title: "Films", trailing: trailing(films: films, shown: shown, lists: lists, seen: seen), loud: true)
                             .padding(.top, 8)
                         if !saves.isEmpty {
                             // A switch that can only show an empty page is not a switch.
@@ -306,12 +306,14 @@ struct FilmsView: View {
 
     private func segmentPill(_ label: String, _ value: Mode) -> some View {
         let isOn = mode == value
-        return Micro(text: label, size: 11, color: isOn ? .stashOnInk : .stashInk.opacity(0.65))
+        return Micro(text: label, size: 14, color: isOn ? .stashOnInk : .stashMuted, weight: isOn ? .semibold : .regular)
             .padding(.horizontal, 14)
-            .frame(height: 30)
+            .frame(minHeight: 30)
             .background { if isOn { Capsule().fill(Color.stashInk) } }
-            .contentShape(Capsule())
+            .padding(.vertical, 7)     // 44 to the thumb, 30 to the layout
+            .contentShape(Rectangle())
             .onTapGesture { withAnimation(.stash(.easeOut(duration: 0.2))) { mode = value } }
+            .padding(.vertical, -7)
             .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : [.isButton])
     }
 
@@ -359,9 +361,7 @@ struct FilmsView: View {
     private func wall(runs: [MonthRun<FilmWall.Film>], savesByID: [String: Video], seen: Set<String>) -> some View {
         LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(runs) { run in
-                Micro(text: run.title, size: 12, color: .stashInk.opacity(0.62))
-                    .padding(.top, 14)
-                    .padding(.bottom, 8)
+                StashHeading(text: run.title).padding(.bottom, 6)
                     .id(run.id)
                 // Captions run one or two lines, so cells hang from the top of their row.
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .top), count: 3), spacing: 10) {
@@ -458,7 +458,7 @@ private struct FilmTile: View {
                     .fixedSize(horizontal: false, vertical: true)
                 let yearLine = [film.year.map(String.init), seen ? "seen" : nil].compactMap { $0 }
                 if !yearLine.isEmpty {
-                    Micro(text: yearLine.joined(separator: " · "), size: 11, color: .stashInk.opacity(0.62))
+                    Micro(text: yearLine.joined(separator: " · "), size: 11, color: .stashMuted, weight: .semibold)
                         .lineLimit(1)
                 }
             }
@@ -530,12 +530,12 @@ private struct ListCard: View {
                 .multilineTextAlignment(.leading)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(subline)
-                    .font(.archivo(12))
-                    .foregroundStyle(Color.stashInk.opacity(0.62))
+                    .font(.archivo(12, .medium))
+                    .foregroundStyle(Color.stashMuted)
                     .lineLimit(1)
                 Spacer(minLength: 0)
                 Micro(text: label ?? video.bookmarkedAt.formatted(.relative(presentation: .named)),
-                      size: 11, color: .categoryFilm)
+                      size: 11, color: .categoryFilm, weight: .semibold)
                     .lineLimit(1)
                     .layoutPriority(1)
             }
@@ -546,7 +546,7 @@ private struct ListCard: View {
                         .task(id: film.id) { await resolve(film) }
                 }
                 if films.count > Self.fan {
-                    Micro(text: "+\(films.count - Self.fan)", size: 11, color: .stashInk.opacity(0.62))
+                    Micro(text: "+\(films.count - Self.fan)", size: 11, color: .stashMuted, weight: .semibold)
                         .frame(width: 36, height: 54)
                         .background(Color.stashInk.opacity(0.12), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                 }
@@ -599,7 +599,7 @@ private struct FilmPageView: View {
                     .foregroundStyle(Color.stashInk)
                     .padding(.top, 20)
                 if let year = film.year {
-                    Micro(text: String(year), size: 12, color: .stashInk.opacity(0.62))
+                    Micro(text: String(year), size: 12, color: .stashMuted, weight: .semibold)
                         .padding(.top, 6)
                 }
                 actions.padding(.top, 18)
@@ -663,8 +663,8 @@ private struct FilmPageView: View {
                         .font(.archivo(14, .bold))
                         .foregroundStyle(Color.stashInk)
                     Text(detail)
-                        .font(.archivo(12))
-                        .foregroundStyle(Color.stashInk.opacity(0.62))
+                        .font(.archivo(12, .medium))
+                        .foregroundStyle(Color.stashMuted)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "arrow.up.right")
@@ -691,7 +691,7 @@ private struct FilmPageView: View {
 
     private var savesSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Micro(text: "Saved in", size: 12, color: .categoryFilm)
+            Micro(text: "Saved in", size: 12, color: .categoryFilm, weight: .semibold)
             ForEach(film.marks) { mark in
                 if let video = saves[mark.sourceID] {
                     NavigationLink { VideoDetailView(video: video) } label: { row(video, mark) }
@@ -711,15 +711,15 @@ private struct FilmPageView: View {
                     .multilineTextAlignment(.leading)
                 if !video.author.isEmpty {
                     Text("@\(video.author)")
-                        .font(.archivo(12))
-                        .foregroundStyle(Color.stashInk.opacity(0.62))
+                        .font(.archivo(12, .medium))
+                        .foregroundStyle(Color.stashMuted)
                         .lineLimit(1)
                 }
             }
             Spacer(minLength: 0)
             if mark.isList {
                 Micro(text: "\(mark.position) of \(mark.outOf)", size: 11,
-                      color: .categoryFilm)
+                      color: .categoryFilm, weight: .semibold)
             }
             // The row pushes the save's own screen. Music's identical-looking rows leave the
             // app and wear the arrow; nothing else may (F5).

@@ -17,12 +17,13 @@ struct DataDownloadGuideView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Get your TikTok data")
-                        .font(.archivo(28, .heavy))
+                        .font(.archivo(34, .light))
+                        .accessibilityAddTraits(.isHeader)
                         .foregroundStyle(Color.stashInk)
                         .padding(.top, 8)
                     Text("Stash builds your library from the export TikTok gives you. It takes two minutes to request, and TikTok prepares it in minutes to a couple of days.")
                         .font(.archivo(14))
-                        .foregroundStyle(Color.stashInk.opacity(0.75))
+                        .foregroundStyle(Color.stashMuted)
                         .lineSpacing(4)
                         .padding(.top, 10)
 
@@ -32,7 +33,7 @@ struct DataDownloadGuideView: View {
                         "In TikTok: Profile → ☰ → Settings and privacy",
                         "Account → Download your data",
                         "\"All data\" or anything that includes Activity, then Request data",
-                    ]).padding(.top, 22)
+                    ])
 
                     openTikTokButton.padding(.top, 18)
 
@@ -42,7 +43,7 @@ struct DataDownloadGuideView: View {
                         "Back in Download your data → Download data tab → download the .zip",
                         "Open the Files app, find the zip in Downloads",
                         "In Stash: Import → Choose your export → pick the zip",
-                    ]).padding(.top, 22)
+                    ])
 
                     privacyNote.padding(.top, 24)
 
@@ -57,8 +58,8 @@ struct DataDownloadGuideView: View {
                     .padding(.top, 28)
 
                     Text("Stash reminds you in 1 hour and again tomorrow.")
-                        .font(.archivo(12, .semibold))
-                        .foregroundStyle(Color.stashInk.opacity(0.62))
+                        .font(.archivo(12))
+                        .foregroundStyle(Color.stashMuted)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
                         .padding(.top, 10)
@@ -107,24 +108,24 @@ struct DataDownloadGuideView: View {
         HStack(spacing: 12) {
             Image(systemName: "clock")
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(Color.stashOnAccent)
+                .foregroundStyle(Color.stashInk)
             Text("TikTok prepares the export, usually within the hour, occasionally a day or two. You'll see it under \"Download data\" when it's ready.")
-                .font(.archivo(13, .semibold))
-                .foregroundStyle(Color.stashOnAccent)
+                .font(.archivo(14))
+                .foregroundStyle(Color.stashInk)
                 .lineSpacing(3)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .stashCard(fill: .categoryMusic)
+        .stashCard(fill: Color.categoryMusic.wash)
     }
 
     private var privacyNote: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "lock")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color.stashInk.opacity(0.62))
+                .foregroundStyle(Color.stashMuted)
             Text("Stash reads only your Favorite Videos list from the export. Everything else in the file is ignored and never leaves your phone.")
                 .font(.archivo(13))
-                .foregroundStyle(Color.stashInk.opacity(0.62))
+                .foregroundStyle(Color.stashMuted)
                 .lineSpacing(3)
         }
     }
@@ -143,13 +144,13 @@ private let calloutInk = Color.stashDeepInk
 private func guideFormatCallout(title: String, body: String) -> some View {
     VStack(alignment: .leading, spacing: 6) {
         Micro(text: "The one setting that matters", size: 12,
-              color: calloutInk.opacity(0.7))
+              color: calloutInk, weight: .semibold)
         Text(title)
-            .font(.archivo(22, .heavy))
+            .font(.archivo(24, .heavy))
             .foregroundStyle(calloutInk)
         Text(body)
-            .font(.archivo(13, .semibold))
-            .foregroundStyle(calloutInk.opacity(0.75))
+            .font(.archivo(14))
+            .foregroundStyle(calloutInk)
             .lineSpacing(3)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -159,16 +160,16 @@ private func guideFormatCallout(title: String, body: String) -> some View {
 
 private func guideSection(_ title: String, steps: [String]) -> some View {
     VStack(alignment: .leading, spacing: 12) {
-        Micro(text: title, size: 13, color: .categoryCoding)
+        StashHeading(text: title)
         ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
             HStack(alignment: .top, spacing: 12) {
                 Text("\(index + 1)")
-                    .font(.archivo(13, .heavy))
+                    .font(.archivo(13, .semibold))
                     .foregroundStyle(Color.stashOnAccent)
                     .frame(width: 24, height: 24)
                     .background(Circle().fill(Color.stashInk))
                 Text(step)
-                    .font(.archivo(14, .semibold))
+                    .font(.archivo(14))
                     .foregroundStyle(Color.stashInk)
                     .lineSpacing(3)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -191,12 +192,13 @@ struct InstagramSavesGuideView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Get your Instagram saves")
-                        .font(.archivo(28, .heavy))
+                        .font(.archivo(34, .light))
+                        .accessibilityAddTraits(.isHeader)
                         .foregroundStyle(Color.stashInk)
                         .padding(.top, 8)
                     Text("Stash builds your library from the export Instagram gives you. Ask for your saves alone and the file stays small.")
                         .font(.archivo(14))
-                        .foregroundStyle(Color.stashInk.opacity(0.75))
+                        .foregroundStyle(Color.stashMuted)
                         .lineSpacing(4)
                         .padding(.top, 10)
 
@@ -210,14 +212,14 @@ struct InstagramSavesGuideView: View {
                         "Your information and permissions → Export your information → Create export",
                         "Pick your profile → Export to device",
                         "Customize information: tick only Saved; Date range: All time; Format: JSON → Start export",
-                    ]).padding(.top, 22)
+                    ])
 
                     waitCard.padding(.top, 18)
 
                     guideSection("Bring it into Stash", steps: [
                         "Accounts Center → Export your information → download the .zip",
                         "In Stash: Import → Choose your export → pick the zip",
-                    ]).padding(.top, 22)
+                    ])
 
                     privacyNote.padding(.top, 24)
                 }
@@ -237,24 +239,24 @@ struct InstagramSavesGuideView: View {
         HStack(spacing: 12) {
             Image(systemName: "clock")
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(Color.stashOnAccent)
+                .foregroundStyle(Color.stashInk)
             Text("Meta emails you and notifies you in Instagram when the export is ready. The download stays up for four days.")
-                .font(.archivo(13, .semibold))
-                .foregroundStyle(Color.stashOnAccent)
+                .font(.archivo(14))
+                .foregroundStyle(Color.stashInk)
                 .lineSpacing(3)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .stashCard(fill: .categoryMusic)
+        .stashCard(fill: Color.categoryMusic.wash)
     }
 
     private var privacyNote: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "lock")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color.stashInk.opacity(0.62))
+                .foregroundStyle(Color.stashMuted)
             Text("Stash reads only your saved reels from the export; saved photo posts are skipped. Everything else in the file is ignored and never leaves your phone.")
                 .font(.archivo(13))
-                .foregroundStyle(Color.stashInk.opacity(0.62))
+                .foregroundStyle(Color.stashMuted)
                 .lineSpacing(3)
         }
     }

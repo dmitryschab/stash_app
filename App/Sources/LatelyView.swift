@@ -82,16 +82,10 @@ struct LatelyView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            StashWordmarkRow(trailing: period)
-            Text("Lately")
-                .font(.archivo(33, .heavy))
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .foregroundStyle(Color.stashInk)
-                .padding(.top, 2)
+            StashHeader(title: "Lately", trailing: period)
             Text("A few connections in your saves.")
-                .font(.archivo(13, .semibold))
-                .foregroundStyle(Color.stashInk.opacity(0.62))
+                .font(.archivo(17))
+                .foregroundStyle(Color.stashInk)
             if store.hasProposal { refreshControl }
         }
         .padding(.top, 8)
@@ -118,7 +112,7 @@ struct LatelyView: View {
                 Image(systemName: "arrow.triangle.2.circlepath")
                     .font(.system(size: 11, weight: .bold))
                 Text("New connections")
-                    .font(.archivo(13, .bold))
+                    .font(.archivo(13, .semibold))
             }
             .foregroundStyle(Color.stashOnInk)
             .padding(.horizontal, 14)
@@ -137,12 +131,14 @@ struct LatelyView: View {
         // stories rather than one ruled block.
         VStack(spacing: StashSpacing.group) {
             ForEach(snapshot.cards, id: \.signature) { card in
-                view(for: card, historical: snapshot.isHistorical(at: Date()))
+                // The first story, when it is a solid one, is the screen's one heavy thing.
+                view(for: card, historical: snapshot.isHistorical(at: Date()),
+                     leads: card.signature == snapshot.cards.first?.signature)
             }
             if let undoable = store.undoable { undoBar(undoable) }
             if snapshot.cards.count < 3 { justSaved }
             Micro(text: "You're caught up", size: 12,
-                  color: .stashInk.opacity(0.62))
+                  color: .stashMuted)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 10)
                 .accessibilityLabel("You're caught up. That's the whole digest.")
@@ -160,8 +156,7 @@ struct LatelyView: View {
         let newest = Array(eligible.prefix(3))
         if !newest.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                Micro(text: "Just saved", size: 12, color: .stashInk)
-                    .frame(height: 44)
+                StashHeading(text: "Just saved")
                 ForEach(Array(newest.enumerated()), id: \.element.videoID) { index, video in
                     if index > 0 { Divider().overlay(Color.stashInk.opacity(0.12)) }
                     NavigationLink { VideoDetailView(video: video) } label: {
@@ -177,21 +172,22 @@ struct LatelyView: View {
     }
 
     @ViewBuilder
-    private func view(for card: LatelySelector.Card, historical: Bool) -> some View {
+    private func view(for card: LatelySelector.Card, historical: Bool, leads: Bool) -> some View {
         switch card {
         case let .currentInterest(interest):
-            interestCard(interest, card: card, historical: historical)
+            interestCard(interest, card: card, historical: historical, leads: leads)
         case let .connection(connection):
             connectionCard(connection, card: card)
         case let .returningInterest(returning):
-            returningCard(returning, card: card, historical: historical)
+            returningCard(returning, card: card, historical: historical, leads: leads)
         }
     }
 
     /// The plum card. Its title is the topic itself — not a summary of what the videos teach,
     /// which nothing here knows.
     private func interestCard(_ interest: LatelySelector.CurrentInterest,
-                              card: LatelySelector.Card, historical: Bool) -> some View {
+                              card: LatelySelector.Card, historical: Bool, leads: Bool) -> some View {
+        let ink = leads ? Color.stashCream : Color.stashInk
         let evidence = interest.evidenceIDs.compactMap { byID[$0] }
         return VStack(alignment: .leading, spacing: 0) {
             NavigationLink {
@@ -199,27 +195,27 @@ struct LatelyView: View {
             } label: {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(interest.displayTheme)
-                        .font(.archivo(27, .heavy))
-                        .foregroundStyle(Color.stashCream)
+                        .font(.archivo(leads ? 34 : 24, leads ? .heavy : .light))
+                        .foregroundStyle(ink)
                         .multilineTextAlignment(.leading)
                         .modifier(TopicHeadline())
                         .padding(.trailing, 36)   // clear of the Hide menu in the corner
                     Text((historical ? "You were exploring" : "Your current rabbit hole") + ": " + explanation(interest))
-                        .font(.archivo(13, .semibold))
-                        .foregroundStyle(Color.stashCream.opacity(0.82))
+                        .font(.archivo(14))
+                        .foregroundStyle(ink)
                         .multilineTextAlignment(.leading)
                         .padding(.top, 4)
-                    thumbnails(evidence.prefix(3), border: .stashLatelyNow)
+                    thumbnails(evidence.prefix(3))
                         .padding(.top, 14)
-                    cta("Explore the thread", on: .stashCream)
+                    cta("Explore the thread", on: ink, solid: leads)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.stashPress)
         }
-        .overlay(alignment: .topTrailing) { cardMenu(card, on: .stashCream) }
-        .stashCard(fill: .stashLatelyNow)
+        .overlay(alignment: .topTrailing) { cardMenu(card, on: ink) }
+        .stashCard(fill: leads ? Color.stashLatelyNow : Color.stashLatelyNow.wash)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(historical ? "You were exploring" : "Current interest"): "
             + "\(interest.displayTheme). \(explanation(interest))")
@@ -237,7 +233,7 @@ struct LatelyView: View {
             } label: {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(shared(connection))
-                        .font(.archivo(19, .heavy))
+                        .font(.archivo(24, .light))
                         .foregroundStyle(Color.stashInk)
                         .multilineTextAlignment(.leading)
                         .padding(.trailing, 36)
@@ -263,7 +259,8 @@ struct LatelyView: View {
     /// The sage card. It reports a gap in saving, which is all the dates support — never that
     /// the user lost interest, which would be putting words in their mouth.
     private func returningCard(_ returning: LatelySelector.ReturningInterest,
-                               card: LatelySelector.Card, historical: Bool) -> some View {
+                               card: LatelySelector.Card, historical: Bool, leads: Bool) -> some View {
+        let ink = leads ? Color.stashOnAccent : Color.stashInk
         let evidence = returning.recentIDs.compactMap { byID[$0] }
         return VStack(alignment: .leading, spacing: 0) {
             NavigationLink {
@@ -271,27 +268,27 @@ struct LatelyView: View {
             } label: {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(returning.displayTheme)
-                        .font(.archivo(27, .heavy))
-                        .foregroundStyle(Color.stashOnAccent)
+                        .font(.archivo(leads ? 34 : 24, leads ? .heavy : .light))
+                        .foregroundStyle(ink)
                         .multilineTextAlignment(.leading)
                         .modifier(TopicHeadline())
                         .padding(.trailing, 36)   // clear of the Hide menu in the corner
                     Text((historical ? "You returned" : "Back again") + ": " + explanation(returning))
-                        .font(.archivo(13, .semibold))
-                        .foregroundStyle(Color.stashOnAccent.opacity(0.82))
+                        .font(.archivo(14))
+                        .foregroundStyle(ink)
                         .multilineTextAlignment(.leading)
                         .padding(.top, 4)
-                    thumbnails(evidence.prefix(3), border: .stashLatelyBack)
+                    thumbnails(evidence.prefix(3))
                         .padding(.top, 14)
-                    cta("See what came back", on: .stashOnAccent)
+                    cta("See what came back", on: ink, solid: leads)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.stashPress)
         }
-        .overlay(alignment: .topTrailing) { cardMenu(card, on: .stashOnAccent) }
-        .stashCard(fill: .stashLatelyBack)
+        .overlay(alignment: .topTrailing) { cardMenu(card, on: ink) }
+        .stashCard(fill: leads ? Color.stashLatelyBack : Color.stashLatelyBack.wash)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Returning interest: \(returning.displayTheme). "
             + explanation(returning))
@@ -319,12 +316,10 @@ struct LatelyView: View {
         .accessibilityLabel("Card options")
     }
 
-    private func thumbnails(_ videos: some Collection<Video>, border: Color) -> some View {
-        HStack(spacing: -10) {
+    private func thumbnails(_ videos: some Collection<Video>) -> some View {
+        HStack(spacing: 6) {
             ForEach(Array(videos), id: \.videoID) { video in
                 Thumbnail(url: video.thumbnailURL, category: video.category, size: 44)
-                    .overlay(RoundedRectangle(cornerRadius: 12)
-                        .strokeBorder(border, lineWidth: 2))
             }
         }
         // One decorative strip. VoiceOver reads the card's own explanation instead of
@@ -337,13 +332,13 @@ struct LatelyView: View {
             Thumbnail(url: video?.thumbnailURL, category: video?.category, size: 38)
             VStack(alignment: .leading, spacing: 2) {
                 Text(video?.rowTitle ?? "Save no longer available")
-                    .font(.archivo(14, .bold))
+                    .font(.archivo(14, .semibold))
                     .foregroundStyle(Color.stashInk)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                 Text(dated.formatted(.dateTime.month(.abbreviated).day().year()))
                     .font(.archivo(12))
-                    .foregroundStyle(Color.stashInk.opacity(0.62))
+                    .foregroundStyle(Color.stashMuted)
             }
             Spacer(minLength: 0)
         }
@@ -351,23 +346,30 @@ struct LatelyView: View {
 
     /// `chevron.right`, not `arrow.up.right`: every card here pushes `LatelyEvidenceView`, and
     /// the outbound arrow is reserved for the taps that actually leave Stash.
-    private func cta(_ title: String, on tint: Color) -> some View {
+    ///
+    /// On a solid card the pill is an outline: a tint of the ink there took the label under 4.5:1.
+    private func cta(_ title: String, on tint: Color, solid: Bool = false) -> some View {
         HStack(spacing: 6) {
-            Text(title).font(.archivo(13, .bold))
-            Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold))
+            Text(title).font(.archivo(14, .semibold))
+            Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
         }
-        .foregroundStyle(tint.opacity(0.9))
+        .foregroundStyle(tint)
+        .padding(.horizontal, 16)
+        .frame(minHeight: 44)
+        .background {
+            if solid { Capsule().strokeBorder(tint, lineWidth: 1.5) } else { Capsule().fill(tint.opacity(0.14)) }
+        }
         .padding(.top, 14)
     }
 
     private func undoBar(_ card: LatelySelector.Card) -> some View {
         HStack(spacing: 12) {
             Text("Card hidden")
-                .font(.archivo(13, .semibold))
-                .foregroundStyle(Color.stashInk.opacity(0.7))
+                .font(.archivo(13))
+                .foregroundStyle(Color.stashMuted)
             Spacer(minLength: 0)
             Button("Undo") { store.undoHide() }
-                .font(.archivo(13, .bold))
+                .font(.archivo(13, .semibold))
                 .foregroundStyle(Color.stashInk)
                 .frame(minHeight: 44)
         }
