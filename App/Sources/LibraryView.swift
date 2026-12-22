@@ -267,27 +267,28 @@ struct LibraryView: View {
     /// header's top gap drops from 24 to 16 and the desk's rhythm is unchanged.
     private func shelfHeader(_ title: String, count: Int, tint: Color,
                              @ViewBuilder destination: @escaping () -> some View) -> some View {
-        HStack(alignment: .center, spacing: 6) {
-            // Colour marks the shelf; it no longer fills it. The name is the only tint left
-            // here, and the capsule beside it carries the count.
-            Text(title).font(.archivo(24, .light)).foregroundStyle(tint.asType).accessibilityAddTraits(.isHeader)
-            Spacer()
-            NavigationLink { destination() } label: {
-                HStack(spacing: 4) {
-                    Micro(text: "All \(count)", size: 14)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(Color.stashMuted)
-                }
-                .padding(.horizontal, 12)
-                .frame(minHeight: 30)
-                .background(Capsule().strokeBorder(Color.stashInk.opacity(0.5), lineWidth: 1))
-                .minTapTarget()
+        // Colour marks the shelf; it no longer fills it. The name is the only tint left
+        // here, and the capsule beside it carries the count.
+        let name = Text(title).font(.archivo(24, .light)).foregroundStyle(tint.asType).accessibilityAddTraits(.isHeader)
+        let door = NavigationLink { destination() } label: {
+            HStack(spacing: 4) {
+                Micro(text: "All \(count)", size: 14)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(Color.stashMuted)
             }
-            .buttonStyle(.stashPress)
-            .accessibilityLabel("All \(count) \(title.lowercased()) saves")
+            .padding(.horizontal, 12)
+            .frame(minHeight: 30)
+            .background(Capsule().strokeBorder(Color.stashInk.opacity(0.5), lineWidth: 1))
+            .minTapTarget()
         }
-        .frame(height: 44)
+        .buttonStyle(.stashPress)
+        .accessibilityLabel("All \(count) \(title.lowercased()) saves")
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) { name; Spacer(minLength: 0); door }
+            VStack(alignment: .leading, spacing: 0) { name; door }
+        }
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .padding(.top, 16)
     }
 
@@ -461,8 +462,8 @@ extension SaveIntent {
 // MARK: - Shelf cells
 
 /// A shelf cell's frame, shown as it is: no wash, the category's tile when there is no
-/// thumbnail. The art takes no touches, same rule as `stashArtCard`; the cell's own
-/// `contentShape` is the target.
+/// thumbnail. The art takes no touches: `scaledToFill` makes the image taller than the cell, and
+/// clipping trims what is drawn, not what is hit. The cell's own `contentShape` is the target.
 private struct ShelfArt: View {
     let video: Video
     let width: CGFloat?
@@ -592,7 +593,7 @@ private struct BuyShelfRow: View {
                           category: video.category, size: 44)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(pick.name)
-                        .font(.archivo(14, .semibold))
+                        .font(.archivo(17, .semibold))
                         .foregroundStyle(Color.stashInk)
                         .lineLimit(1)
                     Text([pick.kind, video.author.isEmpty ? "" : "@\(video.author)"]
@@ -787,50 +788,6 @@ private struct BuyListView: View {
     }
 }
 
-// MARK: - Featured art
-
-/// The featured card's ground: the save's thumbnail under a deep wash of the jewel colour —
-/// enough to give the card a face, not enough to fight the type on it. No thumbnail, plain
-/// jewel fill, same as before.
-struct FeaturedArt: View {
-    let url: URL?
-    let tint: Color
-
-    var body: some View {
-        ZStack {
-            tint
-            if let url {
-                // Overlay on a clear colour: the image never gets a say in the card's size.
-                Color.clear
-                    .overlay {
-                        StashImage(url: url) { image in
-                            image.resizable().scaledToFill()
-                        } placeholder: {
-                            Color.clear
-                        }
-                    }
-                    .clipped()
-                tint.opacity(0.78)
-                LinearGradient(colors: [tint.opacity(0.35), .clear], startPoint: .top, endPoint: .bottom)
-            }
-        }
-    }
-}
-
-extension View {
-    /// `stashCard`, with the save's thumbnail dimmed into the fill.
-    ///
-    /// The art takes no touches: `scaledToFill` makes the image taller than the card, and
-    /// `clipped()` trims what is drawn, not what is hit — build 21 shipped a Library whose
-    /// header buttons and shelf pills were all "inside" the featured card's thumbnail.
-    func stashArtCard(fill: Color, art: URL?) -> some View {
-        padding(18)
-            .background { FeaturedArt(url: art, tint: fill).allowsHitTesting(false) }
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
-}
-
 // MARK: - Incoming share
 
 /// The optimistic entry for a shared TikTok: on screen from the moment the app notices the
@@ -862,7 +819,7 @@ private struct IncomingShareCard: View {
                 ShimmerBlock().frame(width: 150, height: 11)
                 ShimmerBlock().frame(width: 90, height: 9)
                 Micro(text: caption, size: 12,
-                      color: isFailed ? .categoryOther : .categoryMusic)
+                      color: isFailed ? Color.categoryOther.asType : .categoryMusic, weight: .semibold)
                     .padding(.top, 2)
             }
             Spacer(minLength: 0)

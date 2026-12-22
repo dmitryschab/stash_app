@@ -345,10 +345,10 @@ struct VideoDetailView: View {
     private func contrastColumn(_ label: String, _ text: String, highlighted: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Micro(text: label, size: 11,
-                  color: highlighted ? tint : .stashMuted)
+                  color: highlighted ? tint : .stashMuted, weight: highlighted ? .semibold : .regular)
             Text(text)
                 .font(.archivo(13))
-                .foregroundStyle(Color.stashInk.opacity(highlighted ? 1 : 0.62))
+                .foregroundStyle(highlighted ? Color.stashInk : .stashMuted)
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
         }

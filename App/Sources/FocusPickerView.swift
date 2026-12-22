@@ -30,7 +30,7 @@ struct FocusPickerView: View {
                 .font(.archivo(28, .heavy))
                 .foregroundStyle(Color.stashInk)
             Text("Pick up to three. Each gets its own tab; everything else stays in Library.")
-                .font(.archivo(14, .semibold))
+                .font(.archivo(14))
                 .foregroundStyle(Color.stashMuted)
                 .fixedSize(horizontal: false, vertical: true)
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 8) {
@@ -43,7 +43,7 @@ struct FocusPickerView: View {
             }
             if refused {
                 Micro(text: "Three keeps every tab labelled; add more in Settings", size: 11,
-                      color: Color.categoryOther.asType)
+                      color: Color.categoryOther.asType, weight: .semibold)
                     .transition(.opacity)
             }
             Spacer(minLength: 0)

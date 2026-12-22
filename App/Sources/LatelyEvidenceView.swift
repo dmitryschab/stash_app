@@ -106,7 +106,8 @@ struct LatelyEvidenceView: View {
             Micro(text: kicker, size: 13,
                   color: .stashMuted)
             Text(title)
-                .font(.archivo(27, .heavy))
+                .font(.archivo(34, .light))
+                .accessibilityAddTraits(.isHeader)
                 .foregroundStyle(Color.stashInk)
                 .multilineTextAlignment(.leading)
         }
@@ -115,7 +116,7 @@ struct LatelyEvidenceView: View {
 
     private func explanation(_ text: String) -> some View {
         Text(text)
-            .font(.archivo(14, .semibold))
+            .font(.archivo(14))
             .foregroundStyle(Color.stashMuted)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
@@ -124,9 +125,7 @@ struct LatelyEvidenceView: View {
     @ViewBuilder
     private func section(_ title: String, _ saves: [Video]) -> some View {
         if !saves.isEmpty {
-            Micro(text: title, size: 12,
-                  color: .stashMuted)
-                .padding(.top, 8)
+            StashHeading(text: title)
             rows(saves)
         }
     }

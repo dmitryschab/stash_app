@@ -39,11 +39,11 @@ struct TikTokConnectSection: View {
                 // empty when TikTok's profile call failed, and the row then just says connected.
                 LabeledContent(connection.displayName.isEmpty ? "Connected" : "Connected as") {
                     Text(connection.displayName)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.stashMuted)
                         .lineLimit(1)
                 }
                 if let note = syncNote(connection) {
-                    Text(note).font(.archivo(13)).foregroundStyle(.secondary)
+                    Text(note).font(.archivo(13)).foregroundStyle(Color.stashMuted)
                 }
                 Button { disconnect() } label: {
                     if isWorking { Text("Disconnecting…") } else { Text("Disconnect") }
@@ -56,7 +56,7 @@ struct TikTokConnectSection: View {
                 .disabled(isWorking)
             } else {
                 Text("TikTok sync is available in the EEA and the UK.")
-                    .font(.archivo(13)).foregroundStyle(.secondary)
+                    .font(.archivo(13)).foregroundStyle(Color.stashMuted)
             }
             if let failure {
                 Text(failure).font(.archivo(13)).foregroundStyle(Color.categoryRecipe)

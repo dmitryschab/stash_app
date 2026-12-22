@@ -290,7 +290,7 @@ struct MindMapView: View {
                           size: CGFloat, color: Color) {
         let resolved = gc.resolve(
             // 11pt is the floor: zooming out shrinks the map, not the type.
-            Text(text).font(.archivo(max(size, 11), .bold)).foregroundStyle(color)
+            Text(text).font(.archivo(max(size, 11), .semibold, relativeTo: .body)).foregroundStyle(color)
         )
         gc.draw(resolved, at: point, anchor: .center)
     }

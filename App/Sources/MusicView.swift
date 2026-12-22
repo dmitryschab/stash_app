@@ -428,7 +428,7 @@ struct MusicView: View {
             }
         } label: {
             HStack(spacing: 4) {
-                Micro(text: sorting.rawValue, size: 14)
+                Micro(text: sorting.rawValue, size: 14, weight: .semibold)
                 Image(systemName: "arrow.up.arrow.down")
                     .font(.system(size: 10, weight: .black))
                     .foregroundStyle(Color.stashMuted)
@@ -549,9 +549,9 @@ private struct SleeveTile: View {
             SleeveArt(title: item.title, artist: item.artist, artwork: artwork, strip: strip)
             HStack {
                 Micro(text: item.coverageLabel, size: 11,
-                      color: item.isWhole ? .categoryOther : .stashMuted)
+                      color: item.isWhole ? Color.categoryOther.asType : .stashMuted, weight: .semibold)
                 Spacer()
-                Micro(text: item.clipsLabel, size: 11, color: .stashMuted)
+                Micro(text: item.clipsLabel, size: 11, color: .stashMuted, weight: .semibold)
             }
             .padding(.horizontal, 2)
         }
@@ -648,7 +648,7 @@ struct SleeveArt: View {
                             .lineLimit(3)
                             .foregroundStyle(style.foreground)
                         Micro(text: artist, size: 11,
-                              color: style.foreground.opacity(0.75))
+                              color: style.foreground.opacity(0.75), weight: .semibold)
                             .lineLimit(1)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
@@ -782,7 +782,7 @@ struct AlbumDetailView: View {
                 .multilineTextAlignment(.center)
             Micro(
                 text: album.artist + (album.year.map { " · \($0)" } ?? ""),
-                size: 12, color: .stashMuted
+                size: 12, color: .stashMuted, weight: .semibold
             )
             Micro(text: coverageLine, size: 11, color: .categoryRecipe, weight: .semibold)
                 .padding(.top, 4)
@@ -822,7 +822,7 @@ struct AlbumDetailView: View {
                                 .foregroundStyle(Color.stashInk)
                                 .lineLimit(1)
                             Text(saveByline(save))
-                                .font(.archivo(12))
+                                .font(.archivo(12, .medium))
                                 .foregroundStyle(Color.stashMuted)
                                 .lineLimit(1)
                         }
@@ -863,7 +863,7 @@ struct AlbumDetailView: View {
         if let collectionID = album.collectionID {
             VStack(alignment: .leading, spacing: 4) {
                 Micro(text: "Tracklist" + (album.trackCount.map { " · \($0)" } ?? ""),
-                      size: 12, color: .stashMuted)
+                      size: 12, color: .stashMuted, weight: .semibold)
                 if let tracklist {
                     VStack(spacing: 0) {
                         ForEach(Array(tracklist.enumerated()), id: \.offset) { index, name in
@@ -873,7 +873,7 @@ struct AlbumDetailView: View {
                     }
                 } else {
                     Text("Fetching the tracklist…")
-                        .font(.archivo(13))
+                        .font(.archivo(13, .medium))
                         .foregroundStyle(Color.stashMuted)
                         .padding(.vertical, 10)
                         .task { await store.loadTracklist(collectionID) }
@@ -899,14 +899,13 @@ struct AlbumDetailView: View {
             HStack(spacing: 12) {
                 Text("\(number)")
                     .font(.archivo(12, .black))
-                    .foregroundStyle(save != nil ? Color.categoryRecipe : Color.stashInk)
+                    .foregroundStyle(save != nil ? Color.categoryRecipe : .stashMuted)
                     .frame(width: 20, alignment: .leading)
                 Text(name)
                     .font(.archivo(14, save != nil ? .bold : .semibold))
-                    .foregroundStyle(Color.stashInk)
+                    .foregroundStyle(save != nil ? Color.stashInk : .stashMuted)
                     .lineLimit(1)
             }
-            .opacity(save != nil ? 1 : 0.45)
             Spacer(minLength: 0)
             if let save {
                 Link(destination: save.video.url) {
@@ -1024,10 +1023,10 @@ struct MusicListDetailView: View {
                 .font(.archivo(27, .black))
                 .foregroundStyle(Color.stashInk)
                 .multilineTextAlignment(.center)
-            Micro(text: bylines, size: 12, color: .stashMuted)
+            Micro(text: bylines, size: 12, color: .stashMuted, weight: .semibold)
             Micro(text: "\(list.picks.count) releases · saved in "
                   + list.video.bookmarkedAt.formatted(.dateTime.month(.wide)),
-                  size: 11, color: .categoryRecipe)
+                  size: 11, color: .categoryRecipe, weight: .semibold)
                 .padding(.top, 4)
         }
         .frame(maxWidth: .infinity)
@@ -1080,7 +1079,7 @@ struct MusicListDetailView: View {
                                 .foregroundStyle(Color.stashInk)
                                 .lineLimit(2)
                             Micro(text: subtitle(for: pick), size: 11,
-                                  color: .stashMuted)
+                                  color: .stashMuted, weight: .semibold)
                                 .lineLimit(1)
                         }
                         Spacer(minLength: 0)
@@ -1146,7 +1145,7 @@ struct MusicListDetailView: View {
                 }
             } else {
                 Text("Fetching the tracklist…")
-                    .font(.archivo(13))
+                    .font(.archivo(13, .medium))
                     .foregroundStyle(Color.stashMuted)
                     .padding(.vertical, 8)
             }

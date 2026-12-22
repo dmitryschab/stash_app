@@ -131,7 +131,7 @@ struct LatelyView: View {
         // stories rather than one ruled block.
         VStack(spacing: StashSpacing.group) {
             ForEach(snapshot.cards, id: \.signature) { card in
-                // The first story is the screen's one heavy thing; the ones under it are lighter.
+                // The first story, when it is a solid one, is the screen's one heavy thing.
                 view(for: card, historical: snapshot.isHistorical(at: Date()),
                      leads: card.signature == snapshot.cards.first?.signature)
             }
@@ -207,7 +207,7 @@ struct LatelyView: View {
                         .padding(.top, 4)
                     thumbnails(evidence.prefix(3))
                         .padding(.top, 14)
-                    cta("Explore the thread", on: ink)
+                    cta("Explore the thread", on: ink, solid: leads)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
@@ -280,7 +280,7 @@ struct LatelyView: View {
                         .padding(.top, 4)
                     thumbnails(evidence.prefix(3))
                         .padding(.top, 14)
-                    cta("See what came back", on: ink)
+                    cta("See what came back", on: ink, solid: leads)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
@@ -346,7 +346,9 @@ struct LatelyView: View {
 
     /// `chevron.right`, not `arrow.up.right`: every card here pushes `LatelyEvidenceView`, and
     /// the outbound arrow is reserved for the taps that actually leave Stash.
-    private func cta(_ title: String, on tint: Color) -> some View {
+    ///
+    /// On a solid card the pill is an outline: a tint of the ink there took the label under 4.5:1.
+    private func cta(_ title: String, on tint: Color, solid: Bool = false) -> some View {
         HStack(spacing: 6) {
             Text(title).font(.archivo(14, .semibold))
             Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
@@ -354,14 +356,16 @@ struct LatelyView: View {
         .foregroundStyle(tint)
         .padding(.horizontal, 16)
         .frame(minHeight: 44)
-        .background(tint.opacity(0.14), in: Capsule())
+        .background {
+            if solid { Capsule().strokeBorder(tint, lineWidth: 1.5) } else { Capsule().fill(tint.opacity(0.14)) }
+        }
         .padding(.top, 14)
     }
 
     private func undoBar(_ card: LatelySelector.Card) -> some View {
         HStack(spacing: 12) {
             Text("Card hidden")
-                .font(.archivo(13, .semibold))
+                .font(.archivo(13))
                 .foregroundStyle(Color.stashMuted)
             Spacer(minLength: 0)
             Button("Undo") { store.undoHide() }

@@ -34,8 +34,7 @@ struct WatchSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if !compact {
-                Micro(text: "Watch", size: 13, color: tint.asType, weight: .semibold)
-                    .padding(.top, 20)
+                StashHeading(text: "Watch")
             }
 
             if playing {
@@ -130,7 +129,7 @@ struct WatchSection: View {
             )
             VStack(alignment: .leading, spacing: 0) {
                 Micro(text: video.author.isEmpty ? platform : "@\(video.author)",
-                      size: 9, color: cream.opacity(0.85))
+                      size: 9, color: cream, weight: .semibold)
                 Spacer(minLength: 0)
                 if let line = firstLine {
                     Text("“\(line)”")

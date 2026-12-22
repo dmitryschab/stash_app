@@ -32,6 +32,7 @@ import SwiftUI
 import TikTokBrainKit
 
 struct SignInView: View {
+    @Environment(\.colorScheme) private var colorScheme
     private var session = StashSession.shared
 
     @State private var inviteCode = ""
@@ -72,7 +73,7 @@ struct SignInView: View {
             SignInWithAppleButton(.signIn, onRequest: { request in
                 request.requestedScopes = [.email]
             }, onCompletion: handle)
-            .signInWithAppleButtonStyle(.black)
+            .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
             .frame(height: 52)
             .clipShape(Capsule())
             .disabled(isWorking)

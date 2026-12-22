@@ -257,21 +257,18 @@ struct InstallLine: View {
         let layout = isStacked
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
         layout {
-            Text(command)
+            // A hyphen that cannot break: "npx --yes" wrapped after its dashes. Copy keeps the real one.
+            Text(command.replacingOccurrences(of: "-", with: "\u{2011}"))
+                .accessibilityLabel(command)
                 .font(.system(.footnote, design: .monospaced))
                 .foregroundStyle(surface == .solid ? Color.stashCream : .stashInk)
                 .multilineTextAlignment(.leading)
                 .lineLimit(isOnCard ? 1 : nil)
                 .truncationMode(.middle)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            CopyButton(text: command, copied: $copied) {
-                Text(label)
-                    .font(.archivo(14, .semibold))
-                    .foregroundStyle(surface == .solid ? Color.stashDeepInk : .stashOnAccent)
-                    .padding(.horizontal, 14)
-                    .frame(minWidth: 88, maxWidth: isStacked ? .infinity : nil, minHeight: 44)
-                    .background(surface == .solid ? Color.stashCream : .categoryCoding,
-                                in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+            Group {
+                // The solid face is a picture over the live card: a second button there buzzed twice.
+                if surface == .solid { pill } else { CopyButton(text: command, copied: $copied) { pill } }
             }
             .fixedSize(horizontal: !isStacked, vertical: true)
             .accessibilityLabel(copied ? "Copied" : "Copy the install command")
@@ -281,6 +278,16 @@ struct InstallLine: View {
         .padding(.top, isStacked ? 8 : 0)
         .padding(isStacked ? [.trailing, .bottom] : [], 6)
         .background(ground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    private var pill: some View {
+        Text(label)
+            .font(.archivo(14, .semibold))
+            .foregroundStyle(surface == .solid ? Color.stashDeepInk : .stashOnAccent)
+            .padding(.horizontal, 14)
+            .frame(minWidth: 88, maxWidth: isStacked ? .infinity : nil, minHeight: 44)
+            .background(surface == .solid ? Color.stashCream : .categoryCoding,
+                        in: RoundedRectangle(cornerRadius: 11, style: .continuous))
     }
 
     /// Each face of a card keeps its own word: swapping it mid-reveal smeared one over the other.
@@ -342,23 +349,14 @@ private struct ToolHeroCard: View {
 
     private func face(solid: Bool) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            NavigationLink { ToolDetailView(nameKey: tool.nameKeys.min() ?? tool.id) } label: {
-                HStack(alignment: .top, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(tool.people > 1 ? "\(tool.people) people told you about this" : "Your latest find")
-                            .font(.archivo(14))
-                        ArchivoMotion(text: tool.name, size: 30, weight: copied ? 300 : 800)
-                            .foregroundStyle(solid ? Color.stashCream : .stashDeepForest)
-                        if !tool.what.isEmpty { Text(tool.what.sentenceCased).font(.archivo(17)) }
-                    }
-                    .multilineTextAlignment(.leading)
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.system(size: 15, weight: .semibold))
+            if solid {
+                headline(solid: true)
+            } else {
+                NavigationLink { ToolDetailView(nameKey: tool.nameKeys.min() ?? tool.id) } label: {
+                    headline(solid: false)
                 }
-                .foregroundStyle(solid ? Color.stashCream : .stashInk)
-                .contentShape(Rectangle())
+                .buttonStyle(.stashPress)
             }
-            .buttonStyle(.stashPress)
             if let install = tool.repo?.install, !install.isEmpty {
                 InstallLine(command: install, surface: solid ? .solid : .wash, copied: $copied)
             }
@@ -368,6 +366,23 @@ private struct ToolHeroCard: View {
         // The solid face is the light one in both themes: the dark forest under dark text read as
         // a photo negative of the card it replaced.
         .background(solid ? Color(hex: 0x1A6F52) : Color.categoryCoding.wash)
+    }
+
+    private func headline(solid: Bool) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(tool.people > 1 ? "\(tool.people) people told you about this" : "Your latest find")
+                    .font(.archivo(14))
+                ArchivoMotion(text: tool.name, size: 30, weight: copied ? 300 : 800)
+                    .foregroundStyle(solid ? Color.stashCream : .stashDeepForest)
+                if !tool.what.isEmpty { Text(tool.what.sentenceCased).font(.archivo(17)) }
+            }
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.system(size: 15, weight: .semibold))
+        }
+        .foregroundStyle(solid ? Color.stashCream : .stashInk)
+        .contentShape(Rectangle())
     }
 }
 
@@ -425,9 +440,6 @@ struct ToolDetailView: View {
     @Query(filter: #Predicate<Video> { $0.categoryRaw == "coding" },
            sort: \Video.bookmarkedAt, order: .reverse) private var saves: [Video]
     private var store: ToolStore { ToolStore.shared }
-    /// The name arrives thin and lands heavy, once.
-    @State private var landed = false
-    @State private var copied = false
 
     var body: some View {
         // ponytail: merged on each render of this one page; cache it if a library of thousands drags.
@@ -459,12 +471,7 @@ struct ToolDetailView: View {
 
     @ViewBuilder
     private func page(_ tool: ShelfTool, alongside: [(tool: ShelfTool, videos: Int)]) -> some View {
-        ArchivoMotion(text: tool.name, size: 34, weight: landed ? 800 : 300)
-            .foregroundStyle(Color.categoryCoding)
-            .fixedSize(horizontal: false, vertical: true)
-            .onAppear { withAnimation(.stash(.easeOut(duration: 0.5).delay(0.15))) { landed = true } }
-            .accessibilityAddTraits(.isHeader)
-            .padding(.top, 10)
+        ToolTitle(text: tool.name).padding(.top, 10)
         if !tool.what.isEmpty {
             Text(tool.what.sentenceCased)
                 .font(.archivo(17))
@@ -473,7 +480,7 @@ struct ToolDetailView: View {
         }
         if let repo = tool.repo { facts(repo).padding(.top, 10) }
         if let repo = tool.repo, !repo.install.isEmpty {
-            InstallLine(command: repo.install, copied: $copied).padding(.top, 18)
+            SaveInstallLine(command: repo.install).padding(.top, 18)
             Text("From \(repo.fullName) on GitHub. Copy here, paste on your computer.")
                 .font(.archivo(14))
                 .foregroundStyle(Color.stashMuted)
@@ -481,38 +488,12 @@ struct ToolDetailView: View {
         }
         choices(tool).padding(.top, 18)
         StashHeading(text: "What they said", unit: counted(tool.mentions.count, "video"))
-        ForEach(tool.mentions, id: \.video.videoID) { quote($0) }
+        ForEach(tool.mentions, id: \.video.videoID) { ToolQuote(mention: $0) }
         if !alongside.isEmpty {
             StashHeading(text: "Shown alongside it")
             ForEach(alongside, id: \.tool.id) { ToolRow(tool: $0.tool) }
         }
         openButton(tool).padding(.top, StashSpacing.group)
-    }
-
-    /// What was said leads and who said it signs it: down this list you read claims, not handles.
-    private func quote(_ mention: ShelfTool.Mention) -> some View {
-        let author = mention.video.author.isEmpty ? mention.video.rowTitle : "@\(mention.video.author)"
-        return VStack(spacing: 0) {
-            NavigationLink { VideoDetailView(video: mention.video) } label: {
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        if !mention.said.isEmpty {
-                            Text(mention.said).font(.archivo(17)).foregroundStyle(Color.stashInk)
-                        }
-                        Text(author).font(.archivo(14, .semibold)).foregroundStyle(Color.categoryCoding)
-                    }
-                    .multilineTextAlignment(.leading)
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Color.stashMuted)
-                }
-                .padding(.vertical, 12)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.stashPress)
-            Divider().overlay(Color.stashInk.opacity(0.12))
-        }
     }
 
     private func facts(_ repo: ToolRepo) -> some View {
@@ -538,6 +519,9 @@ struct ToolDetailView: View {
                 Button { store.set(on ? nil : state, for: tool) } label: {
                     Text(state.label)
                         .font(.archivo(14, on ? .semibold : .regular))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .padding(.horizontal, 6)
                         .foregroundStyle(on ? Color.stashOnInk : .stashInk)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background { if on { Capsule().fill(Color.stashInk) } }
@@ -573,9 +557,58 @@ struct ToolDetailView: View {
     }
 }
 
+/// The tool's name, arriving thin and landing heavy, once. Its own view, so the animation's state
+/// does not rebuild the page's shelf.
+private struct ToolTitle: View {
+    let text: String
+    @State private var landed = false
+
+    var body: some View {
+        ArchivoMotion(text: text, size: 34, weight: landed ? 800 : 300)
+            .foregroundStyle(Color.categoryCoding)
+            .fixedSize(horizontal: false, vertical: true)
+            .onAppear { withAnimation(.stash(.easeOut(duration: 0.5).delay(0.15))) { landed = true } }
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// What was said leads and who said it signs it: down this list you read claims, not handles.
+///
+/// Its own view, never a function on `ToolDetailView`: a link whose destination closure captured
+/// that page rebuilt the page on every push, which rebuilt the link, and the app froze.
+private struct ToolQuote: View {
+    let mention: ShelfTool.Mention
+
+    var body: some View {
+        VStack(spacing: 0) {
+            NavigationLink { VideoDetailView(video: mention.video) } label: {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        if !mention.said.isEmpty {
+                            Text(mention.said).font(.archivo(17)).foregroundStyle(Color.stashInk)
+                        }
+                        Text(mention.video.author.isEmpty ? mention.video.rowTitle : "@\(mention.video.author)")
+                            .font(.archivo(14, .semibold))
+                            .foregroundStyle(Color.categoryCoding)
+                    }
+                    .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Color.stashMuted)
+                }
+                .padding(.vertical, 12)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.stashPress)
+            Divider().overlay(Color.stashInk.opacity(0.12))
+        }
+    }
+}
+
 // MARK: - On a save's page
 
-/// An install line that keeps its own Copied state, one per tool in the list.
+/// An install line on the page, keeping its own Copied state.
 private struct SaveInstallLine: View {
     let command: String
     @State private var copied = false

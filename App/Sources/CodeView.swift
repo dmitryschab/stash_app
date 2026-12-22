@@ -155,7 +155,7 @@ struct CodeView: View {
                 ForEach(rowTags) { tag in
                     // The pinned chip is a section name, so it is written as one.
                     TopicChip(label: tag.name == Self.pinnedTag ? "UI/UX" : tag.name, count: tag.count,
-                              isOn: focus == tag.name) {
+                              unit: "saves", isOn: focus == tag.name) {
                         focus = focus == tag.name ? nil : tag.name
                     }
                 }
@@ -163,7 +163,7 @@ struct CodeView: View {
             }
         }
         .sheet(isPresented: $browsingTags) {
-            TopicPicker(topics: tags, focus: $focus)
+            TopicPicker(topics: tags, focus: $focus, unit: "saves")
         }
     }
 
@@ -265,7 +265,7 @@ private struct CodeRow: View {
                 Text(video.rowTitle)
                     .font(.archivo(17, .semibold))
                     .foregroundStyle(Color.stashInk)
-                    .lineLimit(1)
+                    .lineLimit(2)
                 HStack(spacing: 4) {
                     if let tag {
                         Micro(text: tag, size: 14, color: .categoryCoding, weight: .semibold)

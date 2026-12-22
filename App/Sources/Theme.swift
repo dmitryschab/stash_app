@@ -76,7 +76,7 @@ extension Color {
     /// regular-weight text needs more of it than the medium it used to be: 5.9:1 on the page.
     static let stashMuted = Color(light: 0x5F594D, dark: 0xC6BEAA)
 
-    /// This jewel as a see-through surface: the page shows, and ink reads on it at 10:1 or more.
+    /// This jewel as a see-through surface: the page shows, and ink still reads on it.
     /// The dark page swallows more of a tint, so it takes more. Forest is the one drawn by eye.
     var wash: Color {
         if self == .categoryCoding { return Color(light: 0xC0D6C3, dark: 0x1E3A28) }
@@ -120,7 +120,7 @@ extension Color {
 
 /// Two gaps, so spacing can say "same group" or "next group" and nothing in between.
 /// Everything else is a literal on the same grid: 2, then steps of 4 with 6, 10, 14 and 18
-/// between them. Radii are even steps from 6 to 18, and 22; type is whole points from 11.
+/// between them. Radii are even steps from 6 to 22, and 11; type is whole points from 11.
 enum StashSpacing {
     static let group: CGFloat = 24
     static let item: CGFloat = 10
@@ -130,17 +130,20 @@ enum StashSpacing {
 
 // The weights are the accent, so they are rules rather than taste:
 //   - 24 and up is light or heavy, 17 and down is regular or semibold; nothing sits between.
+//   - Small type is semibold when it is a row's name, coloured, or the chosen one; regular otherwise.
 //   - A section where every item brings its own large picture (Cook, Music, Films) is loud:
 //     heavy title, and its own weights below. Every other section is quiet: light title, light
-//     headings, and at most one heavy thing on the page.
+//     headings, and at most one heavy thing on the page. A page about one thing (a tool, a
+//     product) and a gate you pass once (sign-in, the paywall's price) may name it heavy.
 //   - A solid jewel carries that one heavy thing. Any other card is a `wash`.
 //   - Thin type on a heavy word means it is moving (`ArchivoMotion`); it lands heavy.
 extension Font {
     /// Archivo at an explicit size; weights map onto the seven bundled static faces. Large type
     /// grows with a large text style, or a 40pt title would triple with the body.
-    static func archivo(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+    static func archivo(_ size: CGFloat, _ weight: Font.Weight = .regular,
+                        relativeTo style: Font.TextStyle? = nil) -> Font {
         .custom(Font.archivoName(weight), size: size,
-                relativeTo: size >= 30 ? .largeTitle : size >= 24 ? .title : .body)
+                relativeTo: style ?? (size >= 30 ? .largeTitle : size >= 24 ? .title : .body))
     }
 
     static func archivoName(_ weight: Font.Weight) -> String {
@@ -149,7 +152,8 @@ extension Font {
         if UIAccessibility.isBoldTextEnabled {
             switch weight {
             case .light, .regular: return "Archivo-SemiBold"
-            case .semibold: return "Archivo-ExtraBold"
+            case .medium: return "Archivo-SemiBold"
+            case .semibold, .bold: return "Archivo-ExtraBold"
             default: break
             }
         }
@@ -179,7 +183,7 @@ struct ArchivoMotion: View, Animatable {
     }
 
     var body: some View {
-        // The heavy word reserves the room, so a line never rewraps mid-flight.
+        // The heavy word reserves the room, so the page around it never moves.
         Text(text).font(Self.font(size, 800)).hidden()
             .overlay(alignment: .topLeading) {
                 Text(text).font(Self.font(size, weight)).fixedSize(horizontal: false, vertical: true)
@@ -229,7 +233,7 @@ struct StashHeading: View {
 }
 
 /// The app's label voice, a step under the body: regular when it supports something, semibold
-/// when it is coloured, chosen or pressed.
+/// when it is coloured or chosen.
 struct Micro: View {
     let text: String
     var size: CGFloat = 13
@@ -392,8 +396,8 @@ extension View {
             .background(Color.stashBackground)
             .tint(Color.stashInk)
             .font(.archivo(15))
-            // The second colour is what `.secondary` resolves to inside: 62% is the lightest
-            // ink that still reads 4.5:1 on cream.
+            // For the form's own secondary text. A row that sets `.secondary` itself still gets
+            // the system grey, so rows name `stashMuted`.
             .foregroundStyle(Color.stashInk, Color.stashMuted)
     }
 }
@@ -849,7 +853,8 @@ struct TimeRail: View {
                     Micro(
                         text: entry.label,
                         size: 11,
-                        color: scrubTarget == entry.target ? .stashInk : .stashMuted
+                        color: scrubTarget == entry.target ? .stashInk : .stashMuted,
+                        weight: .semibold
                     )
                 }
                 .buttonStyle(.stashPress)
@@ -1101,7 +1106,7 @@ struct MapBar: View {
             }
             .frame(height: 6)
             Micro(text: shares.prefix(4).map { "\($0.category.displayName) ~\($0.count)" }.joined(separator: "   "),
-                  size: 11, color: ink)
+                  size: 11, color: ink, weight: .semibold)
                 .lineLimit(1)
         }
         .accessibilityElement(children: .ignore)

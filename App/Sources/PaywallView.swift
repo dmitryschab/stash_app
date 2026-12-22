@@ -43,7 +43,8 @@ struct PaywallView: View {
                 appTile.padding(.top, 28)
 
                 Text("Stash Pro")
-                    .font(.archivo(27, .heavy))
+                    .font(.archivo(34, .light))
+                    .accessibilityAddTraits(.isHeader)
                     .foregroundStyle(Color.stashInk)
                     .padding(.top, 20)
                 Text("Everything you save, read back as recipes, track lists and summaries you can search.")
@@ -106,8 +107,8 @@ struct PaywallView: View {
                 .foregroundStyle(Color.stashInk)
                 .frame(width: 22)
             Text(text)
-                .font(.archivo(14, .medium))
-                .foregroundStyle(Color.stashInk.opacity(0.85))
+                .font(.archivo(14))
+                .foregroundStyle(Color.stashInk)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }

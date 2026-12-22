@@ -37,8 +37,7 @@ struct FilmSection: View {
     }
 
     private var sectionHeader: some View {
-        Micro(text: films.count == 1 ? "Film" : "\(films.count) films", size: 13, color: tint.asType, weight: .semibold)
-            .padding(.top, 20)
+        StashHeading(text: films.count == 1 ? "Film" : "\(films.count) films")
     }
 
     /// Card width 100 + 12pt spacing means three cards sit fully in view on a ~375pt phone and a
@@ -66,7 +65,7 @@ struct FilmSection: View {
                 .multilineTextAlignment(.leading)
             if let year = pick.year {
                 Text(String(year))
-                    .font(.archivo(11))
+                    .font(.archivo(11, .medium))
                     .foregroundStyle(Color.stashMuted)
             }
         }

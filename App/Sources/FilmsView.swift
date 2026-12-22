@@ -308,10 +308,12 @@ struct FilmsView: View {
         let isOn = mode == value
         return Micro(text: label, size: 14, color: isOn ? .stashOnInk : .stashMuted, weight: isOn ? .semibold : .regular)
             .padding(.horizontal, 14)
-            .frame(height: 30)
+            .frame(minHeight: 30)
             .background { if isOn { Capsule().fill(Color.stashInk) } }
-            .contentShape(Capsule())
+            .padding(.vertical, 7)     // 44 to the thumb, 30 to the layout
+            .contentShape(Rectangle())
             .onTapGesture { withAnimation(.stash(.easeOut(duration: 0.2))) { mode = value } }
+            .padding(.vertical, -7)
             .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : [.isButton])
     }
 
@@ -456,7 +458,7 @@ private struct FilmTile: View {
                     .fixedSize(horizontal: false, vertical: true)
                 let yearLine = [film.year.map(String.init), seen ? "seen" : nil].compactMap { $0 }
                 if !yearLine.isEmpty {
-                    Micro(text: yearLine.joined(separator: " · "), size: 11, color: .stashMuted)
+                    Micro(text: yearLine.joined(separator: " · "), size: 11, color: .stashMuted, weight: .semibold)
                         .lineLimit(1)
                 }
             }
@@ -528,12 +530,12 @@ private struct ListCard: View {
                 .multilineTextAlignment(.leading)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(subline)
-                    .font(.archivo(12))
+                    .font(.archivo(12, .medium))
                     .foregroundStyle(Color.stashMuted)
                     .lineLimit(1)
                 Spacer(minLength: 0)
                 Micro(text: label ?? video.bookmarkedAt.formatted(.relative(presentation: .named)),
-                      size: 11, color: .categoryFilm)
+                      size: 11, color: .categoryFilm, weight: .semibold)
                     .lineLimit(1)
                     .layoutPriority(1)
             }
@@ -544,7 +546,7 @@ private struct ListCard: View {
                         .task(id: film.id) { await resolve(film) }
                 }
                 if films.count > Self.fan {
-                    Micro(text: "+\(films.count - Self.fan)", size: 11, color: .stashMuted)
+                    Micro(text: "+\(films.count - Self.fan)", size: 11, color: .stashMuted, weight: .semibold)
                         .frame(width: 36, height: 54)
                         .background(Color.stashInk.opacity(0.12), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
                 }
@@ -597,7 +599,7 @@ private struct FilmPageView: View {
                     .foregroundStyle(Color.stashInk)
                     .padding(.top, 20)
                 if let year = film.year {
-                    Micro(text: String(year), size: 12, color: .stashMuted)
+                    Micro(text: String(year), size: 12, color: .stashMuted, weight: .semibold)
                         .padding(.top, 6)
                 }
                 actions.padding(.top, 18)
@@ -661,7 +663,7 @@ private struct FilmPageView: View {
                         .font(.archivo(14, .bold))
                         .foregroundStyle(Color.stashInk)
                     Text(detail)
-                        .font(.archivo(12))
+                        .font(.archivo(12, .medium))
                         .foregroundStyle(Color.stashMuted)
                 }
                 Spacer(minLength: 0)
@@ -709,7 +711,7 @@ private struct FilmPageView: View {
                     .multilineTextAlignment(.leading)
                 if !video.author.isEmpty {
                     Text("@\(video.author)")
-                        .font(.archivo(12))
+                        .font(.archivo(12, .medium))
                         .foregroundStyle(Color.stashMuted)
                         .lineLimit(1)
                 }
@@ -717,7 +719,7 @@ private struct FilmPageView: View {
             Spacer(minLength: 0)
             if mark.isList {
                 Micro(text: "\(mark.position) of \(mark.outOf)", size: 11,
-                      color: .categoryFilm)
+                      color: .categoryFilm, weight: .semibold)
             }
             // The row pushes the save's own screen. Music's identical-looking rows leave the
             // app and wear the arrow; nothing else may (F5).

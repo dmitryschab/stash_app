@@ -87,7 +87,7 @@ struct CategoryView: View {
 
     private var emptyState: some View {
         Text("Nothing filed under \(category.displayName.lowercased()) yet.")
-            .font(.archivo(14, .semibold))
+            .font(.archivo(14))
             .foregroundStyle(Color.stashMuted)
             .frame(maxWidth: .infinity, alignment: .leading)
     }

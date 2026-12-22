@@ -141,7 +141,8 @@ struct HaulView: View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 18, weight: .medium)).accessibilityHidden(true)
-            TextField("Search your finds", text: $query)
+            TextField("", text: $query, prompt: Text("Search your finds").foregroundStyle(Color.stashMuted))
+                .accessibilityLabel("Search your finds")
                 .font(.archivo(15))
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 .submitLabel(.search).focused($searching)
