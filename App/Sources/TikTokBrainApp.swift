@@ -55,6 +55,7 @@ struct TikTokBrainApp: App {
         assert(CookMatcher.selfTest(), "CookMatcher self-test failed")
         assert(FilmWall.selfTest(), "FilmWall self-test failed")
         assert(CodeView.selfTest(), "CodeView self-test failed")
+        assert(CodeToolsSection.selfTest(), "CodeToolsSection self-test failed")
         #endif
     }
 
@@ -157,7 +158,7 @@ enum StashTab: String, CaseIterable, Identifiable {
     var blurb: String {
         switch self {
         case .today: "A few connections in your saves."
-        case .code: "Coding saves, links first."
+        case .code: "The tools your coding saves recommend."
         case .cook: "Recipes as a photo wall."
         case .music: "Records and recommendation lists."
         case .films: "Every film your saves named, as a poster wall."

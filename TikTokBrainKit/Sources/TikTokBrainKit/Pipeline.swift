@@ -396,7 +396,7 @@ public actor PipelineRunner {
         store(stages, on: video)
         // A finished attempt changes what the about-text is written from, even when it heard
         // nothing: silence is what lets a save send its picture.
-        video.aboutRevision = 0
+        video.wordsChanged()
 
         guard let fetched, !fetched.isEmpty else {
             try? context.save()
@@ -481,7 +481,7 @@ public actor PipelineRunner {
             video.ocrText = marked
             // The about-text is written from the on-screen text too, so it is owed a rewrite
             // even when the re-analysis below fails and leaves everything else as it was.
-            video.aboutRevision = 0
+            video.wordsChanged()
             let meta = VideoMeta(caption: video.caption, hashtags: video.hashtags,
                                  author: video.author, thumbnailURL: video.thumbnailURL)
             if let analysis = try? await deps.analyzer.analyze(
@@ -536,7 +536,7 @@ public actor PipelineRunner {
         video.trackJSON = nil
         // A music post's about-text is written from its tracks; one that just changed leaves it
         // owed a rewrite, as re-analysis does.
-        video.aboutRevision = 0
+        video.wordsChanged()
     }
 
     /// Videos claimed by an in-flight worker; actor isolation makes claiming atomic.
@@ -648,7 +648,7 @@ public actor PipelineRunner {
         video.title = analysis.title
         video.summary = analysis.summary
         video.topics = analysis.topics
-        video.aboutRevision = 0
+        video.wordsChanged()
 
         let encoder = JSONEncoder()
         if analysis.category == .film, analysis.hasFilmPayload {

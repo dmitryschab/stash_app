@@ -99,6 +99,10 @@ enum SampleData {
             if let code = item["code"] as? [String: Any] { video.codeJSON = json(code) }
             if let buys = item["buys"] as? [[String: Any]] { video.buysJSON = json(buys) }
             if let films = item["films"] as? [[String: Any]] { video.filmsJSON = json(films) }
+            if let tools = item["tools"] as? [[String: Any]] {
+                video.toolsJSON = json(tools)
+                video.toolsRevision = BoxToolsClient.revision
+            }
             let done: [String: StageState] = [
                 "enrich": .done, "media": .done,
                 "transcribe": video.transcript == nil ? .skipped : .done,
@@ -343,6 +347,51 @@ enum SampleData {
                 ])
             ),
             make(
+                id: "7234567890000000031",
+                url: "https://www.tiktok.com/@pixelshift/video/7234567890000000031",
+                daysAgo: 3,
+                author: "pixelshift",
+                caption: "Comment \"design\" and I'll send you the links #uidesign #vibecoding",
+                hashtags: ["uidesign", "vibecoding"],
+                category: .coding,
+                title: "2 skills that stop AI sites looking the same",
+                summary: "Two free agent skills that give generated pages real type, spacing and motion.",
+                topics: ["ui design", "ai agents"],
+                transcript: "First Impeccable, run polish before you ship. Then Taste Skill, it looks at real references.",
+                codeJSON: json([
+                    "summary": "Install both once and every page the agent builds starts from real design rules.",
+                    "links": [], "techTags": ["ui/ux", "ai agents"], "kind": "tools",
+                    "items": [["text": "Impeccable", "detail": ""], ["text": "Taste Skill", "detail": ""]],
+                ]),
+                toolsJSON: json([
+                    ["name": "Impeccable", "what": "design commands for a coding agent", "said": "Run polish before you ship and it tidies the whole page.", "job": "design"],
+                    ["name": "Taste Skill", "what": "teaches an agent good design", "said": "It works from real references instead of defaults.", "job": "design"],
+                ])
+            ),
+            make(
+                id: "7234567890000000032",
+                url: "https://www.tiktok.com/@nightbuild/video/7234567890000000032",
+                daysAgo: 9,
+                author: "nightbuild",
+                caption: "my whole side project setup #devtools #selfhosted",
+                hashtags: ["devtools", "selfhosted"],
+                category: .coding,
+                title: "The three tools behind my side projects",
+                summary: "Design, local AI and automation, all free.",
+                topics: ["developer tools"],
+                transcript: "Impeccable for the look, Ollama for the model, n8n to wire it together.",
+                codeJSON: json([
+                    "summary": "One tool each for the look, the model and the wiring.",
+                    "links": [], "techTags": ["devtools", "ai"], "kind": "tools",
+                    "items": [["text": "Impeccable", "detail": ""], ["text": "Ollama", "detail": ""], ["text": "n8n", "detail": ""]],
+                ]),
+                toolsJSON: json([
+                    ["name": "Impeccable", "what": "design commands for a coding agent", "said": "One command instead of guessing at spacing.", "job": "design"],
+                    ["name": "Ollama", "what": "runs AI models on your computer", "said": "Keeps the model on your own machine.", "job": "local"],
+                    ["name": "n8n", "what": "automations built out of blocks", "said": "Wires the pieces together without code.", "job": "automation"],
+                ])
+            ),
+            make(
                 id: "7234567890000000003",
                 url: "https://www.tiktok.com/@swiftbits/video/7234567890000000003",
                 daysAgo: 6,
@@ -580,7 +629,8 @@ enum SampleData {
         musicJSON: Data? = nil,
         filmsJSON: Data? = nil,
         codeJSON: Data? = nil,
-        buysJSON: Data? = nil
+        buysJSON: Data? = nil,
+        toolsJSON: Data? = nil
     ) -> Video {
         let video = Video(
             videoID: id,
@@ -601,6 +651,8 @@ enum SampleData {
         video.filmsJSON = filmsJSON
         video.codeJSON = codeJSON
         video.buysJSON = buysJSON
+        video.toolsJSON = toolsJSON
+        video.toolsRevision = BoxToolsClient.revision   // the sample library is never read
 
         let done: [String: StageState] = [
             "enrich": .done,
@@ -625,6 +677,20 @@ enum SampleData {
         ]
         video.stageStatesJSON = (try? JSONEncoder().encode(states)) ?? video.stageStatesJSON
         return video
+    }
+
+    /// The sample tools' repositories, as the box answered on 2026-12-22: the sample library never
+    /// asks it anything.
+    static let toolRepos: [String: ToolRepo] = [
+        "impeccable": repo("pbakaus/impeccable", 129_712, "Apache-2.0", "npx impeccable install"),
+        "tasteskill": repo("Leonxlnx/taste-skill", 132_424, "MIT", "npx skills add Leonxlnx/taste-skill"),
+        "ollama": repo("ollama/ollama", 191_082, "MIT"),
+        "n8n": repo("n8n-io/n8n", 214_990),
+    ]
+
+    private static func repo(_ name: String, _ stars: Int, _ license: String = "", _ install: String = "") -> ToolRepo {
+        ToolRepo(fullName: name, url: URL(string: "https://github.com/\(name)")!, stars: stars,
+                 license: license, pushedAt: "2026-12-22T00:00:00Z", install: install)
     }
 
     /// Encodes a JSON object the same way the pipeline would store a category payload.

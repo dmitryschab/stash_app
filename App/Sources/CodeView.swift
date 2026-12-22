@@ -1,8 +1,8 @@
 // CodeView.swift
 //
-// The Code tab: every coding save, links first. Coding saves are screencasts and talking
-// heads, so Cook's photo wall would say nothing here — rows carry the tech tag and a link
-// glyph with its count instead. Every row and the featured card push the save's page, so
+// The Code tab. It opens on the tools its saves recommend (ToolsView); How-to, Ideas and All
+// are the saves themselves. Coding saves are screencasts and talking heads, so Cook's photo
+// wall would say nothing here — rows carry the tech tag and a link glyph with its count instead. Every row and the featured card push the save's page, so
 // they all wear a chevron; the links live on that page. Built on Cook's bones: StashHeader,
 // tag chips (TopicChip / TopicPicker over CodeData.techTags), a featured card for the newest
 // save, month runs with the TimeRail.
@@ -13,15 +13,25 @@ import TikTokBrainKit
 
 struct CodeView: View {
     @Query(sort: \Video.bookmarkedAt, order: .reverse) private var videos: [Video]
-    @State private var focus: String?   // selected tech tag; nil = all
+    @State private var part = Part.tools
+    @State private var focus: String?   // selected tech tag, under All; nil = all
     @State private var browsingTags = false
     private var center: PipelineCenter { PipelineCenter.shared }
+
+    enum Part: String, CaseIterable {
+        case tools = "Tools", howto = "How-to", ideas = "Ideas", all = "All saves"
+    }
 
     private var saves: [Video] {
         videos.filter { !$0.needsLook && $0.category == .coding }
     }
 
     private func matches(_ video: Video) -> Bool {
+        switch part {
+        case .howto: return [.howto, .checklist].contains(video.codeNote?.shape)
+        case .ideas: return video.codeNote?.shape == .explainer
+        case .tools, .all: break
+        }
         guard let focus else { return true }
         return video.codeNote?.techTags.contains(focus) ?? false
     }
@@ -70,7 +80,7 @@ struct CodeView: View {
     #endif
 
     private var trailing: String {
-        guard focus != nil else { return counted(saves.count, "save") }
+        guard part != .tools, shown.count != saves.count else { return counted(saves.count, "save") }
         return "\(shown.count) of \(saves.count)"
     }
 
@@ -86,18 +96,21 @@ struct CodeView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         StashHeader(title: "Code", trailing: trailing)
                             .padding(.top, 8)
-                        if !tags.isEmpty {
-                            chips.padding(.top, 8)
-                        }
-                        if let featured = shown.first {
-                            NavigationLink { VideoDetailView(video: featured) } label: { featuredCard(featured) }
-                                .buttonStyle(.stashPress)
-                                .padding(.top, 14)
-                        }
-                        if shown.isEmpty {
-                            emptyState.padding(.top, 48)
+                        parts.padding(.top, 8)
+                        if part == .tools {
+                            CodeToolsSection(saves: saves)
                         } else {
-                            rows
+                            if part == .all, !tags.isEmpty { chips }
+                            if let featured = shown.first {
+                                NavigationLink { VideoDetailView(video: featured) } label: { featuredCard(featured) }
+                                    .buttonStyle(.stashPress)
+                                    .padding(.top, 14)
+                            }
+                            if shown.isEmpty {
+                                emptyState.padding(.top, 48)
+                            } else {
+                                rows
+                            }
                         }
                     }
                     .padding(.horizontal, 20)
@@ -109,12 +122,26 @@ struct CodeView: View {
                 .onChange(of: center.codeFocusCount, initial: true) { _, _ in
                     guard let tag = center.codeFocus else { return }
                     focus = tag
+                    part = .all
                     center.codeFocus = nil
                 }
                 .overlay(alignment: .trailing) {
-                    let entries = timeRailEntries(for: runs)
+                    let entries = part == .tools ? [] : timeRailEntries(for: runs)
                     if entries.count >= 2 {
                         TimeRail(entries: entries, proxy: proxy)
+                    }
+                }
+            }
+        }
+    }
+
+    private var parts: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(Part.allCases, id: \.self) { item in
+                    TopicChip(label: item.rawValue, isOn: part == item) {
+                        part = item
+                        focus = nil
                     }
                 }
             }
@@ -210,8 +237,10 @@ struct CodeView: View {
         StashEmptyState(
             symbol: Category.coding.symbol,
             tint: .categoryCoding,
-            title: "Nothing in code yet",
-            message: videos.isEmpty
+            title: saves.isEmpty ? "Nothing in code yet" : "Nothing here yet",
+            message: !saves.isEmpty
+                ? "None of your code saves is one of these. They are all under All saves."
+                : videos.isEmpty
                 ? "Coding saves land here, links first, once your favorites are in."
                 : "None of your saves came back as code yet. The shelf fills as they are analyzed.",
             offersImport: videos.isEmpty

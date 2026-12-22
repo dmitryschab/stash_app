@@ -1074,7 +1074,8 @@ struct SettingsView: View {
         row["thumbnailURL"] = video.thumbnailURL?.absoluteString
         for (key, json) in [("recipe", video.recipeJSON), ("track", video.trackJSON),
                             ("music", video.musicJSON), ("code", video.codeJSON),
-                            ("buys", video.buysJSON), ("haulStates", video.haulStatesJSON)] {
+                            ("buys", video.buysJSON), ("haulStates", video.haulStatesJSON),
+                            ("tools", video.toolsJSON)] {
             if let json, let object = try? JSONSerialization.jsonObject(with: json) { row[key] = object }
         }
         return row
@@ -1107,6 +1108,7 @@ struct SettingsView: View {
             try? FileManager.default.removeItem(at: ThumbnailStore.directory)
             try? FileManager.default.removeItem(at: AlbumStore.cacheURL)
             try? FileManager.default.removeItem(at: OfferStore.cacheURL)
+            ToolStore.shared.forget()
             DeliveryAddress.forget()
             controller.forgetCloudState()
             isDeleting = false

@@ -499,6 +499,13 @@ final class PipelineCenter {
         OfferStore.shared.prefetchLibrary(container: container)
     }
 
+    /// The tools coding saves name and where each one lives; `ToolStore` owns the order and the
+    /// stop rules. Fire and forget from the same places as the two above.
+    func backfillTools() {
+        guard StashSession.shared.isSignedIn, let container else { return }
+        ToolStore.shared.sweep(container: container)
+    }
+
     /// Housekeeping for installs upgrading from build ≤13, which shipped a shared bearer in
     /// UserDefaults and could keep video files on the device. Both are gone by design now
     /// (per-user JWT in the Keychain; no persistent copies), so leaving the old ones lying
@@ -1209,6 +1216,7 @@ final class PipelineCenter {
         }
         backfillEmbeddings()
         backfillOffers()
+        backfillTools()
         if Self.cloudImportEnabled {
             drainSharedInbox()
             syncCloudImportIfNeeded()
@@ -1695,6 +1703,7 @@ final class PipelineCenter {
                             refreshThumbnails()
                             backfillEmbeddings()   // a classified save is one there is text to embed
                             backfillOffers()
+                            backfillTools()
                         }
                     }
                     guard status.state == .completed || status.state == .cancelled else { continue }
@@ -1749,6 +1758,7 @@ final class PipelineCenter {
                         refreshThumbnails()
                         backfillEmbeddings()
                         backfillOffers()
+                        backfillTools()
                     }
                 }
                 guard let nextCursor = page.nextCursor else {
@@ -1995,7 +2005,7 @@ actor EmbeddingBackfill {
     /// account's limit, the daily cap (429), the model's provider throttling or down (503) — and
     /// for anything this does not recognize, because ending the phase costs nothing and a wrong
     /// skip costs a save.
-    private static func isAboutTheSave(_ error: Error) -> Bool {
+    static func isAboutTheSave(_ error: Error) -> Bool {
         guard let error = error as? BoxError else { return false }
         switch error {
         case .badResponse(let status): return [422, 502].contains(status)
